@@ -5,6 +5,44 @@
 
 ---
 
+## v0.1.0 — 效果大类切换（双卡 / 单卡）+ 玻璃碎片镭射 + 双卡环带驱动换图
+
+- **时间点**：2026-12-09 13:30 (+0800)
+- **变更文档（回溯点）**：[`docs/archive/version/v0-1-0.md`](version/v0-1-0.md)
+  - 含：改动原因 / 改动方案 / 最终改动方案 / 改动结果 / 遗留事项 / 风险点
+- **改动摘要**：按用户「分为两种大类：双卡切换 / 单卡的各种镭射效果……单卡效果也要包含之前的两个镭射效果，再加 `玻璃碎片镭射.blend`」
+  与「让换图的分界线直接长在镭射环带上：环带扫到哪儿，图就在哪儿换」两条要求。
+  左栏顶部新增大类开关与单卡工作区（单槽位、点击素材只载入图片、效果多出玻璃碎片）；逐节点移植 `玻璃碎片镭射.blend`
+  （4D 沃罗诺伊碎片 + 迷幻纹理自发光 + 混合着色器 + Simple Star → Bloom + AgX）；双卡 A/B 遮罩改为与镭射色带共用相位（环带内从 A 过渡到 B），
+  .blend 原版反射遮罩保留给真值/探针与 `mask=1`。顺带修复自动化机位 `yaw`/`pitch` 不生效。
+  版本 → v0.1.0（中版本：新功能）。
+
+### 回溯点文件路径
+
+| 类别 | 路径 |
+|---|---|
+| 页面/样式 | `index.html`（大类开关、槽位 id、效果选项）、`css/style.css`（`.mode-switch`、`.slots.single`） |
+| 算法 | `js/core.js`（`EFFECTS.glass`、4D 沃罗诺伊 / 迷幻纹理 / HSV / EnvBRDF、环带遮罩、`uMaskMode`） |
+| 渲染/交互 | `js/render.js`（`uMaskMode`）、`js/app.js`（`mode`、`setMode`、效果选项、发光量程、`mask` 参数、fixed 机位修复） |
+| 测试 | `test/validate.mjs`、`test/capture_truth.mjs`、`test/capture_probes.mjs`、`test/capture_bandflip.mjs`（新增）、`test/ui_upload.mjs`、`test/capture_site.mjs`、`docs/analysis/test_v0-1-0.log` |
+| 分析/真值 | `docs/analysis/render_truth.py`、`dump_玻璃碎片镭射.txt`、`truth_玻璃碎片镭射*.png`、`reference_玻璃碎片镭射*.png`、`probe_玻璃碎片镭射*.json`、`shots/site_*single*.png`、`shots/bandflip_*.png` |
+| 说明 | `README.md`、`docs/archive/version/v0-1-0.md`、`docs/archive/CHANGELOG.md` |
+| 原始工程 | `玻璃碎片镭射.blend` |
+
+### git commit 信息（本版本 commit 位置总结）
+
+| 序 | 类型 | 短哈希 | 完整哈希 | 说明 |
+|---|---|---|---|---|
+| H1 | code | `ba592b6` | `ba592b6af0be8aa940fd721873635d9084d41bb7` | feat: v0.1.0 效果大类切换（双卡 / 单卡）+ 玻璃碎片镭射 + 双卡环带驱动换图 |
+| H2 | docs | `«H2»` | `«H2full»` | docs: v0.1.0 变更文档 + 开发者日志（六回溯点齐全） |
+| H3 | bookkeeping | 本条记录所在提交 | — | chore: 在 CHANGELOG 回填 v0.1.0 的 H2 哈希，闭合回溯链 |
+
+> 验证结论：`node test/validate.mjs` → ALL PASS（39 项）；`node test/with-browser.mjs test/smoke.mjs test/capture_truth.mjs test/capture_probes.mjs test/capture_bandflip.mjs test/ui_upload.mjs test/capture_site.mjs` → 全部 ALL PASS（79 项），合计 118 项。完整日志见 `docs/analysis/test_v0-1-0.log`。
+> 逐像素对照（正面正交 / 默认透视，mean|Δ| 每 255）：双面闪卡 真值 0.455 / 0.236、完整 1.215 / 0.909；密集镭射 真值 4.313 / 0.209、完整 5.693 / 0.509；玻璃碎片 真值 1.454 / 0.421、完整 4.474 / 1.151。
+> 环带驱动换图：15 视角 × 69 万像素，过渡像素的相位全部落在环带区间内（违规 0）；单卡图不随视角换。
+
+---
+
 ## v0.0.1 — 镭射卡生成器（双面闪卡 / 密集镭射：节点图 + 合成器 + 视图变换移植）
 
 - **时间点**：2026-12-09 12:10 (+0800)（分析与骨架始于 2026-12-08 17:39，前一会话在拉取 Blender 源码时中断，本会话由「继续」接手）
