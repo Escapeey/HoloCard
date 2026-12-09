@@ -19,6 +19,69 @@
   };
   const MAX_SIDE = 4096;
 
+  // 全息卡模型（pipeline/core.mjs 的产物）：按「表面角色」与「图层名」绑定，景深来自 2.5D 视差（按视角对每层做 UV 偏移）
+  const MODEL_VERT = `#version 300 es
+layout(location = 0) in vec3 aPos;
+layout(location = 1) in vec3 aNormal;
+layout(location = 2) in vec2 aUv;
+uniform mat4 uViewProj;
+out vec3 vPos;
+out vec3 vNormal;
+out vec2 vUv;
+void main() {
+  vPos = aPos;
+  vNormal = aNormal;
+  vUv = aUv;
+  gl_Position = uViewProj * vec4(aPos, 1.0);
+}`;
+  const MODEL_FRAG = `#version 300 es
+precision highp float;
+uniform sampler2D tBackground;
+uniform sampler2D tSubject;
+uniform sampler2D tText;
+uniform sampler2D tLine;
+uniform vec3 uEye;
+uniform int uOrtho;
+uniform vec3 uViewDir;
+uniform vec3 uParallax; // subjectScale, subjectDepth, backgroundDepth
+uniform vec3 uSafe;     // safeScale, safeOffset.xy
+uniform int uRole;      // 0 front / 1 edge / 2 back / 3 gold
+uniform int uDebug;     // 0 合成 / 1 主体遮罩 / 2 文字遮罩 / 3 背景 / 4 线描墨线 / 5 主体采样坐标
+in vec3 vPos;
+in vec3 vNormal;
+in vec2 vUv;
+out vec4 outColor;
+const vec3 ROLE_COLOR[4] = vec3[4](vec3(0.8), vec3(0.55, 0.34, 0.10), vec3(0.025, 0.042, 0.064), vec3(0.52, 0.36, 0.15));
+vec2 parallax(vec2 p, float s, float d, vec3 view) { return (p - .5) * s + .5 + view.xy / max(abs(view.z), .35) * d * .14; }
+float inside(vec2 p) { return step(0., p.x) * step(0., p.y) * step(p.x, 1.) * step(p.y, 1.); }
+void main() {
+  vec3 view = uOrtho == 1 ? uViewDir : normalize(uEye - vPos);
+  if (uRole != 0) {
+    outColor = vec4(ROLE_COLOR[uRole] * (0.55 + 0.45 * abs(dot(normalize(vNormal), view))), 1.0);
+    return;
+  }
+  vec2 uv = vUv; // 文字钉在卡面上：用原始 uv
+  vec2 su = parallax(uv, uParallax.x, uParallax.y, view) * uSafe.x + uSafe.yz; // 主体、线描图共用
+  vec2 bu = parallax(uv, 1., uParallax.z, view);                               // 背景
+  float inS = inside(su);
+  vec4 sub = texture(tSubject, clamp(su, 0., 1.));
+  sub.a *= inS;
+  vec3 bg = texture(tBackground, clamp(bu, 0., 1.)).rgb;
+  vec3 col = mix(bg, sub.rgb, sub.a);                                          // 主体压在背景上
+  float line = (1. - texture(tLine, clamp(su, 0., 1.)).r) * inS * sub.a;       // 线描图不是独立一层：随主体采样，被主体 alpha 遮住
+  col = mix(col, vec3(0.02), line * 0.85);
+  vec4 txt = texture(tText, uv);
+  col = mix(col, txt.rgb, txt.a);
+  if (uDebug == 1) col = vec3(sub.a);
+  else if (uDebug == 2) col = vec3(txt.a);
+  else if (uDebug == 3) col = bg;
+  else if (uDebug == 4) col = vec3(line);
+  else if (uDebug == 5) col = vec3(su, inS);
+  outColor = vec4(col, 1.0);
+}`;
+  const MODEL_LAYERS = ["background", "subject", "text", "lineart"];
+  const MODEL_ROLES = ["front", "edge", "back", "gold"];
+
   function numbered(src) {
     return src.split("\n").map((l, i) => String(i + 1).padStart(4) + ": " + l).join("\n");
   }
@@ -135,7 +198,7 @@
 
     // ---------- 渲染目标 ----------
     // 每次调用都新建一张（同名同尺寸的也必须是不同纹理：后处理里「读一张、写另一张」，共用会形成反馈环，绘制被 GL 静默丢弃）
-    _target(w, h) {
+    _target(w, h, depth) {
       const gl = this.gl;
       const tex = gl.createTexture();
       gl.bindTexture(gl.TEXTURE_2D, tex);
@@ -147,9 +210,16 @@
       const fbo = gl.createFramebuffer();
       gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
       gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+      let rb = null;
+      if (depth) { // 模型有真实几何（卡体 + 两道环），需要深度缓冲
+        rb = gl.createRenderbuffer();
+        gl.bindRenderbuffer(gl.RENDERBUFFER, rb);
+        gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, w, h);
+        gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, rb);
+      }
       if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) throw new Error("浮点渲染目标创建失败");
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-      const t = { tex, fbo, w, h };
+      const t = { tex, fbo, rb, w, h };
       this.targetList.push(t);
       return t;
     }
@@ -169,7 +239,7 @@
       this.targetList = [];
       this.bloom = new Map();
       const hw = Math.ceil(W / 2), hh = Math.ceil(H / 2);
-      this.scene = this._target(W, H);
+      this.scene = this._target(W, H, true);
       this.mix = this._target(W, H);
       this.half = [this._target(hw, hh), this._target(hw, hh)];
       this.star = this._target(hw, hh);
@@ -179,7 +249,7 @@
 
     _disposeTargets() {
       const gl = this.gl;
-      for (const t of this.targetList) { gl.deleteTexture(t.tex); gl.deleteFramebuffer(t.fbo); }
+      for (const t of this.targetList) { gl.deleteTexture(t.tex); gl.deleteFramebuffer(t.fbo); if (t.rb) gl.deleteRenderbuffer(t.rb); }
       this.targets = null;
       this.targetList = null;
       this.bloom = null;
@@ -237,6 +307,68 @@
 
     setParams(p) { const fit = this.params.fit; Object.assign(this.params, p); if (this.params.fit !== fit) this._updateUvFit(); }
     hasImages() { return !!this.images.a; }
+    hasContent() { return !!this.model || (!!this.effect && !!this.textures.a); }
+    /** 取景范围（半宽、半高，卡片单位）：模型取卡的几何尺寸，镭射卡取效果的卡面。 */
+    get extent() {
+      if (this.model) { const g = this.model.modelJson.geometry; return [g.width / 2, g.height / 2]; }
+      return this.effect ? core.EFFECTS[this.effect].quadHalf : [1, 1.5];
+    }
+
+    // ---------- 全息卡模型 ----------
+    /**
+     * model: { primitives: parseGlb(...).primitives, layers: { background, subject, text, lineart }（{ width, height, data }）, modelJson }
+     * 几何来自 card.glb，材质按角色（front / edge / back / gold）绑定，图层按名字绑定；模型里没有「怎么闪」的信息。
+     */
+    setModel(model) {
+      const gl = this.gl;
+      this.clearModel();
+      if (!model) return;
+      const prog = this.programs.model || (this.programs.model = this._program(MODEL_VERT, MODEL_FRAG));
+      const prims = model.primitives.map((p) => {
+        const vao = gl.createVertexArray();
+        gl.bindVertexArray(vao);
+        const pos = new Float32Array(p.position.length);
+        for (let i = 0; i < pos.length; i += 3) { pos[i] = p.position[i] + p.translation[0]; pos[i + 1] = p.position[i + 1] + p.translation[1]; pos[i + 2] = p.position[i + 2] + p.translation[2]; }
+        const attr = (loc, data, size) => {
+          const b = gl.createBuffer();
+          gl.bindBuffer(gl.ARRAY_BUFFER, b);
+          gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+          gl.enableVertexAttribArray(loc);
+          gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 0, 0);
+          return b;
+        };
+        const bufs = [attr(0, pos, 3), attr(1, p.normal, 3), attr(2, p.uv, 2)];
+        const ib = gl.createBuffer();
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib);
+        gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, p.indices, gl.STATIC_DRAW);
+        gl.bindVertexArray(null);
+        return { vao, bufs, ib, count: p.indices.length, type: p.indices instanceof Uint32Array ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, role: MODEL_ROLES.indexOf(p.role), name: p.node + "/" + p.role };
+      });
+      const textures = {};
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); // 图层第 0 行 = 图的顶边 = v 0
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+      for (const name of MODEL_LAYERS) {
+        const img = model.layers[name];
+        const tex = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.SRGB8_ALPHA8, img.width, img.height, 0, gl.RGBA, gl.UNSIGNED_BYTE, img.data);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        textures[name] = tex;
+      }
+      this.model = { modelJson: model.modelJson, prims, textures, debug: 0 };
+    }
+
+    clearModel() {
+      const m = this.model;
+      if (!m) return;
+      const gl = this.gl;
+      for (const p of m.prims) { gl.deleteVertexArray(p.vao); for (const b of p.bufs) gl.deleteBuffer(b); gl.deleteBuffer(p.ib); }
+      for (const t of Object.values(m.textures)) gl.deleteTexture(t);
+      this.model = null;
+    }
 
     resize(w, h) {
       w = Math.max(2, Math.min(MAX_SIDE, Math.round(w)));
@@ -290,6 +422,47 @@
       gl.bindVertexArray(this.quadVao);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       gl.disable(gl.BLEND);
+    }
+
+    _sceneModel(view) {
+      const gl = this.gl;
+      const m = this.model;
+      const prog = this.programs.model;
+      const bg = BACKGROUNDS[this.params.background] || BACKGROUNDS.dark;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, this.scene.fbo);
+      gl.viewport(0, 0, this.scene.w, this.scene.h);
+      gl.clearColor(bg[0], bg[1], bg[2], bg[3]);
+      gl.clearDepth(1);
+      gl.depthMask(true);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      gl.enable(gl.DEPTH_TEST);
+      gl.depthFunc(gl.LEQUAL);
+      gl.enable(gl.CULL_FACE);
+      gl.cullFace(gl.BACK);
+      gl.disable(gl.BLEND);
+      gl.useProgram(prog.handle);
+      this._unit = 0;
+      prog.m4("uViewProj", view.viewProj);
+      prog.v3("uEye", view.eye[0], view.eye[1], view.eye[2]);
+      prog.i1("uOrtho", view.ortho ? 1 : 0);
+      const vd = view.viewDir || [0, 0, 1];
+      prog.v3("uViewDir", vd[0], vd[1], vd[2]);
+      const P = m.modelJson.parallax, S = m.modelJson.safeArea;
+      prog.v3("uParallax", P.subjectScale, P.subjectDepth, P.backgroundDepth);
+      prog.v3("uSafe", S.scale, S.offset[0], S.offset[1]);
+      prog.i1("uDebug", view.modelDebug || m.debug || 0);
+      prog.tex("tBackground", m.textures.background);
+      prog.tex("tSubject", m.textures.subject);
+      prog.tex("tText", m.textures.text);
+      prog.tex("tLine", m.textures.lineart);
+      for (const p of m.prims) {
+        prog.i1("uRole", p.role);
+        gl.bindVertexArray(p.vao);
+        gl.drawElements(gl.TRIANGLES, p.count, p.type, 0);
+      }
+      gl.bindVertexArray(null);
+      gl.disable(gl.DEPTH_TEST);
+      gl.disable(gl.CULL_FACE);
     }
 
     _highlights(input, g, target) {
@@ -377,7 +550,7 @@
     }
 
     _combine(input, glareTex, tint, target, final, view) {
-      const E = core.EFFECTS[this.effect];
+      const E = this.effect ? core.EFFECTS[this.effect] : null; // 模型没有效果：固定走 Standard 视图变换
       const truth = !!view.truth;
       this._draw(this._post("mix", core.mixFrag(root.HoloAgx)), target, (p) => {
         p.tex("uInput", input.tex);
@@ -386,7 +559,7 @@
         p.v3("uTint", tint[0], tint[1], tint[2]);
         p.v2("uInSize", input.w, input.h);
         p.i1("uFinal", final ? 1 : 0);
-        p.i1("uView", !truth && !view.probe && E.viewTransform === "agx" ? 1 : 0);
+        p.i1("uView", !truth && !view.probe && E && E.viewTransform === "agx" ? 1 : 0);
         p.f1("uExposure", truth ? 0 : this.params.exposure);
       });
     }
@@ -395,9 +568,15 @@
      * view: { eye: [x,y,z]（卡片空间）, viewProj: Float32Array(16)（列主序）, pixel: 每像素卡片单位, truth?: bool }
      */
     render(view) {
-      if (!this.effect || !this.textures.a) return false;
+      if (!this.hasContent()) return false;
       const gl = this.gl;
       this._ensureTargets();
+      if (this.model) { // 全息卡模型：没有眩光合成器，场景直接进视图变换
+        this._sceneModel(view);
+        this._combine(this.scene, this.blackTex, [0, 0, 0], null, true, view);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        return true;
+      }
       const E = core.EFFECTS[this.effect];
       this._scene(view);
       let input = this.scene;
@@ -427,11 +606,12 @@
 
     dispose() {
       const gl = this.gl;
+      this.clearModel();
       if (this.targets) this._disposeTargets();
       for (const k of Object.keys(this.programs)) {
         const p = this.programs[k];
         if (p.handle) gl.deleteProgram(p.handle);
-        else for (const q of Object.values(p)) gl.deleteProgram(q.handle);
+        else for (const q of Object.values(p)) if (q && q.handle) gl.deleteProgram(q.handle);
       }
       for (const t of Object.values(this.textures)) if (t) gl.deleteTexture(t);
       gl.deleteTexture(this.blackTex);

@@ -394,3 +394,9 @@ select:focus-visible { outline: none; box-shadow: var(--neu-pressed-sm), 0 0 0 3
 .mode-switch { display: flex; width: 100%; flex: 0 0 auto; }
 .mode-switch .seg-btn { flex: 1 1 0; padding: 8px 10px; }
 .slots.single { grid-template-columns: 1fr; }
+/* 全息模型（v0.2.0）：四个图层槽位（2×2）+ 模型面板 */
+#sampleModelBtn, #buildModelBtn, #downloadModelBtn { width: 100%; }
+#sampleModelBtn { margin-top: 10px; }
+#downloadModelBtn { margin-top: 8px; }
+#modelNote:empty { display: none; }
+#modelNote { margin-top: 10px; }

@@ -25,7 +25,7 @@
       <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
       <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
     </button>
-    <span class="badge" id="versionBadge">v0.1.3</span>
+    <span class="badge" id="versionBadge">v0.2.0</span>
   </div>
 </header>
 
@@ -34,8 +34,9 @@
     <div class="seg mode-switch" id="modeToggle" role="tablist" aria-label="效果大类">
       <button type="button" class="seg-btn active" data-mode="dual">双卡切换</button>
       <button type="button" class="seg-btn" data-mode="single">单卡镭射</button>
+      <button type="button" class="seg-btn" data-mode="model">全息模型</button>
     </div>
-    <section class="panel">
+    <section class="panel" id="sourcePanel">
       <h2>① 图片来源</h2>
       <p class="hint" id="sourceHint">点击内置素材一键载入「图片 A + 图片 B」（B 取下一张），或分别为两个槽位上传本地图片 / 选择内置素材。</p>
       <div class="preset-grid" id="presetGrid"></div>
@@ -61,7 +62,7 @@
       </div>
     </section>
 
-    <section class="panel">
+    <section class="panel" id="paramPanel">
       <h2>② 参数</h2>
       <div class="field">
         <label for="effect">镭射效果</label>
@@ -122,6 +123,60 @@
       </details>
       <button class="btn primary" id="generateBtn" type="button">生成镭射卡</button>
     </section>
+
+    <section class="panel" id="modelPanel" hidden>
+      <h2>① 图层</h2>
+      <div class="slots" id="modelSlots">
+        <div class="slot">
+          <div class="slot-head"><strong>背景</strong><span class="slot-name" id="backgroundName">（未设置）</span></div>
+          <div class="slot-prev"><img id="backgroundPreview" hidden alt="背景预览"></div>
+          <div class="row"><label class="btn upload">上传<input type="file" id="backgroundFile" accept="image/*" hidden></label></div>
+        </div>
+        <div class="slot">
+          <div class="slot-head"><strong>主体</strong><span class="slot-name" id="subjectName">（未设置）</span></div>
+          <div class="slot-prev"><img id="subjectPreview" hidden alt="主体预览"></div>
+          <div class="row"><label class="btn upload">上传<input type="file" id="subjectFile" accept="image/*" hidden></label></div>
+        </div>
+        <div class="slot">
+          <div class="slot-head"><strong>文字</strong><span class="slot-name" id="textName">（未设置）</span></div>
+          <div class="slot-prev"><img id="textPreview" hidden alt="文字预览"></div>
+          <div class="row"><label class="btn upload">上传<input type="file" id="textFile" accept="image/*" hidden></label></div>
+        </div>
+        <div class="slot">
+          <div class="slot-head"><strong>线描图</strong><span class="slot-name" id="lineartName">（从主体推导）</span></div>
+          <div class="slot-prev"><img id="lineartPreview" hidden alt="线描图预览"></div>
+          <div class="row">
+            <label class="btn upload">上传<input type="file" id="lineartFile" accept="image/*" hidden></label>
+            <button class="btn ghost" id="clearLineart" type="button">清除</button>
+          </div>
+        </div>
+      </div>
+      <button class="btn ghost" id="sampleModelBtn" type="button">载入示例</button>
+    </section>
+
+    <section class="panel" id="modelParamPanel" hidden>
+      <h2>② 模型</h2>
+      <div class="field">
+        <label for="textConvert">文字读法</label>
+        <select id="textConvert">
+          <option value="auto">自动识别</option>
+          <option value="alpha">透明通道</option>
+          <option value="luminanceAlpha">黑底亮字</option>
+          <option value="inverseLuminance">白底深字</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="modelBackground">背景</label>
+        <select id="modelBackground">
+          <option value="dark">深灰</option>
+          <option value="light">浅色</option>
+          <option value="transparent">透明</option>
+        </select>
+      </div>
+      <button class="btn primary" id="buildModelBtn" type="button">生成模型</button>
+      <button class="btn" id="downloadModelBtn" type="button" disabled>下载模型</button>
+      <div class="hint" id="modelNote"></div>
+    </section>
   </aside>
 
   <section class="output">
@@ -151,7 +206,7 @@
 </main>
 
 <footer class="foot">
-  <span>HoloCard <span id="footerVersion">v0.1.3</span></span>
+  <span>HoloCard <span id="footerVersion">v0.2.0</span></span>
   <span class="hint">开发者:Veyr</span>
 </footer>
 

@@ -75,10 +75,18 @@ export class CardViewer {
   setImage(slot, source) { this.renderer.setImage(slot, source); if (this.active) this._renderOnce(); }
   clearImage(slot) { this.renderer.clearImage(slot); if (this.active) this._renderOnce(); }
   setParams(p) { this.renderer.setParams(p); if (this.active) this._renderOnce(); }
+  /** 全息卡模型（见 render.js 的 HoloRenderer.setModel）。 */
+  setModel(model) {
+    this.renderer.setModel(model);
+    this._frame(!this._hasFramed);
+    this._hasFramed = true;
+    if (this.active) this._renderOnce();
+  }
+  clearModel() { this.renderer.clearModel(); if (this.active) this._renderOnce(); }
 
   // ---------- 相机 ----------
   _frame(resetAngle) {
-    const half = window.HoloCore.EFFECTS[this.renderer.effect].quadHalf;
+    const half = this.renderer.extent;
     const tan = Math.tan(THREE.MathUtils.degToRad(this.camera.fov) / 2);
     const dist = Math.max((half[1] * MARGIN) / tan, (half[0] * MARGIN) / (tan * this.camera.aspect));
     this.controls.target.set(0, 0, 0);
@@ -114,7 +122,7 @@ export class CardViewer {
   }
 
   _renderOnce() {
-    if (!this.renderer.hasImages()) return;
+    if (!this.renderer.hasContent()) return;
     this.renderer.render(viewFromCamera(this.camera, this.canvas.height));
   }
 

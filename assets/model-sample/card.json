@@ -1,0 +1,16 @@
+{
+  "id": "model-sample",
+  "title": "示例全息卡",
+  "source": {
+    "background": "背景.png",
+    "subject": "主体.png",
+    "text": {
+      "file": "文字.png",
+      "convert": "luminanceAlpha"
+    },
+    "lineart": {
+      "from": "subject",
+      "mode": "edges"
+    }
+  }
+}
