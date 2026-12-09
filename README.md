@@ -3,7 +3,7 @@
 输入图片（内置素材或用户上传），选择**效果大类**（双卡切换 / 单卡镭射）与**镭射效果**，在浏览器里实时生成随视角变化的镭射卡片。
 着色器节点图与合成器（眩光）忠实移植自 Blender 5.2 工程 `双面闪卡.blend` / `密集镭射.blend` / `玻璃碎片镭射.blend`，并用 Blender 渲染真值做逐像素、逐节点的交叉验证。
 
-当前版本：**v0.1.0**（效果大类切换：双卡切换 / 单卡镭射；新增单卡效果「玻璃碎片镭射」；双卡换图改为由镭射环带驱动 —— 环带扫到哪儿，图就在哪儿换；与 Blender 真值对照 118 项全过）
+当前版本：**v0.1.1**（v0.1.0：效果大类切换（双卡切换 / 单卡镭射）、新增单卡效果「玻璃碎片镭射」、双卡换图改为由镭射环带驱动 —— 环带扫到哪儿，图就在哪儿换；v0.1.1：玻璃碎片底图提亮 + 「底图亮度」滑杆；与 Blender 真值对照 121 项全过）
 
 ## 运行
 
@@ -31,14 +31,14 @@ node tools/serve.mjs 8765
    - **双面闪卡**（`双面闪卡.blend`，双卡 / 单卡）：点阵彩虹环带 + 视角驱动的高光闪点，金色边框；合成器 Simple Star → Bloom。
    - **密集镭射**（`密集镭射.blend`，双卡 / 单卡）：细密织纹镭射；合成器 Streaks。
    - **玻璃碎片镭射**（`玻璃碎片镭射.blend`，单卡）：4D 沃罗诺伊玻璃碎片，视角扫过时点亮并发出迷幻色彩；合成器 Simple Star → Bloom。
-4. **参数**：背景（深灰 = Blender 世界灰 / 浅色 / 透明）、视角（自动摆动 / 跟随鼠标 / 固定正视）、发光强度（默认取 .blend 原值：4.5 / 2.0 / 10）、辉光强度（合成器眩光 Strength 倍率）、图片适配（铺满卡面 = .blend 原样 / 居中裁切）；高级：曝光 EV。
+4. **参数**：背景（深灰 = Blender 世界灰 / 浅色 / 透明）、视角（自动摆动 / 跟随鼠标 / 固定正视）、发光强度（默认取 .blend 原值：4.5 / 2.0 / 10）、辉光强度（合成器眩光 Strength 倍率）、底图亮度（仅玻璃碎片：.blend 原样的金属底色只有约 0.04，默认 0.5，拖到 0 即原样）、图片适配（铺满卡面 = .blend 原样 / 居中裁切）；高级：曝光 EV。
 5. 右侧实时预览；「下载 PNG」导出 1620×2880 成品。
 6. **3D 视图**：右上角切换「2D 预览 / 3D 视图」。3D 下**拖拽旋转 · 滚轮缩放 · 右键平移**；反射向量按 Blender 的 Reflection 纹理坐标逐像素计算，
    所以拖拽视角会真实地扫过镭射环带、翻转 A/B 图、点亮高光闪点与玻璃碎片。可「重置视角 / 自动旋转」，「下载 PNG」截取当前视角。
 7. **主题**：右上角图标按钮切换浅色 / 深色，或按 **D** 键（焦点在输入控件上时不拦截）；选择记忆到 localStorage。
 
 URL 参数（分享 / 自动化）：`?mode=dual|single&preset=Claude&b=DeepSeek&effect=twin|dense|glass&background=dark|light|transparent&sway=auto|pointer|fixed&fit=stretch|cover&emission=4.5&glare=1&exposure=0&view=3d&auto=1`
-自动化机位：`&fix=1&yaw=0.1&pitch=0.04&dist=6&scale=436.36&w=1080&h=1920&ortho=1`（`ortho=1` = 正交相机反射；`truth=1` 只输出节点图颜色；`probe=2..7` 输出单个节点值；`mask=0|1|2` 遮罩模式：环带驱动 / Blender 原版反射遮罩 / 单卡）
+自动化机位：`&fix=1&yaw=0.1&pitch=0.04&dist=6&scale=436.36&w=1080&h=1920&ortho=1`（`ortho=1` = 正交相机反射；`truth=1` 只输出节点图颜色；`probe=2..7` 输出单个节点值；`mask=0|1|2` 遮罩模式：环带驱动 / Blender 原版反射遮罩 / 单卡；`base=0..2` 玻璃碎片底图亮度，0 = .blend 原样）
 
 ## 移植对照（Blender → 网页）
 
@@ -61,10 +61,10 @@ URL 参数（分享 / 自动化）：`?mode=dual|single&preset=Claude&b=DeepSeek
 相位低于环带起点 → 图片 A；环带内 → 从 A 过渡到 B；高于环带终点 → 图片 B。分界线与环带同源，环带扫到哪儿图就在哪儿换。
 （真值对照与 `mask=1` 仍走 .blend 原版反射遮罩。）
 
-## 验证（`docs/analysis/test_v0-1-0.log`，118 项全过）
+## 验证（`docs/analysis/test_v0-1-1.log`，121 项全过）
 
-- `node test/validate.mjs`（39 项，纯 Node）：节点图参数逐项能在 `dump_*.txt` 里找到、Simple Star 冲激响应、AgX 查找表、GLSL 生成。
-- `node test/with-browser.mjs test/smoke.mjs test/capture_truth.mjs test/capture_probes.mjs test/capture_bandflip.mjs test/ui_upload.mjs test/capture_site.mjs`（79 项，无头 Chrome）：
+- `node test/validate.mjs`（40 项，纯 Node）：节点图参数逐项能在 `dump_*.txt` 里找到、Simple Star 冲激响应、AgX 查找表、GLSL 生成。
+- `node test/with-browser.mjs test/smoke.mjs test/capture_truth.mjs test/capture_probes.mjs test/capture_bandflip.mjs test/ui_upload.mjs test/capture_site.mjs`（81 项，无头 Chrome）：
 
 | 对照（mean\|Δ\|/255） | 双面闪卡 | 密集镭射 | 玻璃碎片镭射 |
 |---|---|---|---|

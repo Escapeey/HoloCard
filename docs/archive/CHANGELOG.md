@@ -5,6 +5,39 @@
 
 ---
 
+## v0.1.1 — 玻璃碎片底图提亮 + 「底图亮度」滑杆
+
+- **时间点**：2026-12-09 14:25 (+0800)
+- **变更文档（回溯点）**：[`docs/archive/version/v0-1-1.md`](version/v0-1-1.md)
+  - 含：改动原因 / 改动方案 / 最终改动方案 / 改动结果 / 遗留事项 / 风险点
+- **改动摘要**：针对用户「感觉玻璃碎片效果背景图有点太暗了」。根因是 .blend 里图片是金属底色（Metallic 1）配均匀暗世界，亮度只有约 0.04。
+  给图片加一个直接的环境光项 `uBase`（默认 0.5，四档实拍对比后选定；拖到 0 即 .blend 原样），并在「发光强度」下方新增「底图亮度」滑杆（0–2）。
+  完整管线对照用 `base=0` 保持与 Blender 参考图可比。版本 → v0.1.1（bugfix：观感修正）。
+
+### 回溯点文件路径
+
+| 类别 | 路径 |
+|---|---|
+| 页面 | `index.html`（「底图亮度」滑杆、版本徽章 / 页脚） |
+| 算法 | `js/core.js`（`EFFECTS.glass.base`、`uBase`） |
+| 渲染/交互 | `js/render.js`（`uBase`）、`js/app.js`（`state.base`、滑杆、URL 参数 `base`、版本号） |
+| 测试 | `test/validate.mjs`、`test/capture_truth.mjs`、`test/ui_upload.mjs`、`test/capture_site.mjs`、`docs/analysis/test_v0-1-1.log` |
+| 留证 | `docs/analysis/shots/site_2d_single_glass_light.png` |
+| 说明 | `README.md`、`docs/archive/version/v0-1-1.md`、`docs/archive/CHANGELOG.md` |
+
+### git commit 信息（本版本 commit 位置总结）
+
+| 序 | 类型 | 短哈希 | 完整哈希 | 说明 |
+|---|---|---|---|---|
+| H1 | code | `a655e12` | `a655e121e03f74f6b255d4ff9f23b3eaff90b254` | fix: v0.1.1 玻璃碎片底图提亮 + 底图亮度滑杆 |
+| H2 | docs | `«H2»` | `«H2full»` | docs: v0.1.1 变更文档 + 开发者日志（六回溯点齐全） |
+| H3 | bookkeeping | 本条记录所在提交 | — | chore: 在 CHANGELOG 回填 v0.1.1 的 H2 哈希，闭合回溯链 |
+
+> 验证结论：`node test/validate.mjs` → ALL PASS（40 项）；`node test/with-browser.mjs test/smoke.mjs test/capture_truth.mjs test/capture_probes.mjs test/capture_bandflip.mjs test/ui_upload.mjs test/capture_site.mjs` → 全部 ALL PASS（81 项），合计 121 项。完整日志见 `docs/analysis/test_v0-1-1.log`。
+> 玻璃碎片完整管线对照（`base=0`）4.474 / 1.151，与 v0.1.0 一致；底图亮度 0 → 0.5 画面均值 56.9 → 79.1。
+
+---
+
 ## v0.1.0 — 效果大类切换（双卡 / 单卡）+ 玻璃碎片镭射 + 双卡环带驱动换图
 
 - **时间点**：2026-12-09 13:30 (+0800)
