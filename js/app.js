@@ -5,7 +5,7 @@ import { CardViewer, blendCamera, viewFromCamera } from "./view3d.js";
   "use strict";
   const core = window.HoloCore;
   const { HoloRenderer, orthoView, eyeFromAngles } = window.HoloRender;
-  const VERSION = "v0.1.1";
+  const VERSION = "v0.1.2";
   const THEME_KEY = "holocard-theme";
 
   // 内置素材（assets/presets/）。点击缩略图 = 载入图片 A，图片 B 取下一张（Claude → DeepSeek，与两个 .blend 的默认配对一致）
@@ -232,14 +232,13 @@ import { CardViewer, blendCamera, viewFromCamera } from "./view3d.js";
     if (resetEmission) state.emission = E.emission;
     if (renderer2d) renderer2d.setEffect(state.effect);
     if (viewer) viewer.setEffect(state.effect);
-    $("effectInfo").textContent = E.blurb;
     const em = $("emission");
     em.max = String(E.emission * 2); // 发光量程 = .blend 原值 ×2（4.5→9 / 2.0→4 / 10→20）
     em.value = state.emission;
     $("emissionVal").textContent = (+state.emission).toFixed(1);
     $("emissionHint").textContent = E.kind === "shards"
-      ? "对应 Blender 自发光节点的 Strength（颜色渐变.004 × 10，默认取 .blend 原值）。"
-      : "对应 Blender 原理化 BSDF 的 Emission Strength（默认取 .blend 原值）。";
+      ? "碎片发光的强度，默认取工程原值。"
+      : "卡片发光的强度，默认取工程原值。";
     paintRange(em);
     // 底图亮度：只有带 base 参数的效果（玻璃碎片）显示
     const hasBase = E.base != null;

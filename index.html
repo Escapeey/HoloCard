@@ -25,7 +25,7 @@
       <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
       <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
     </button>
-    <span class="badge" id="versionBadge">v0.1.1</span>
+    <span class="badge" id="versionBadge">v0.1.2</span>
   </div>
 </header>
 
@@ -66,11 +66,10 @@
       <div class="field">
         <label for="effect">镭射效果</label>
         <select id="effect">
-          <option value="twin" data-modes="dual single">双面闪卡（双面闪卡.blend）</option>
-          <option value="dense" data-modes="dual single">密集镭射（密集镭射.blend）</option>
-          <option value="glass" data-modes="single">玻璃碎片镭射（玻璃碎片镭射.blend）</option>
+          <option value="twin" data-modes="dual single">双面闪卡</option>
+          <option value="dense" data-modes="dual single">密集镭射</option>
+          <option value="glass" data-modes="single">玻璃碎片镭射</option>
         </select>
-        <div class="hint" id="effectInfo">—</div>
       </div>
       <div class="field row2">
         <div>
@@ -93,32 +92,32 @@
       <div class="field">
         <label for="fit">图片适配</label>
         <select id="fit">
-          <option value="stretch">铺满卡面（.blend 原样）</option>
+          <option value="stretch">铺满卡面</option>
           <option value="cover">居中裁切（保持比例）</option>
         </select>
-        <div class="hint">.blend 把整张图铺到卡面；上传比例不同的图片时可改用居中裁切。</div>
+        <div class="hint">把整张图铺到卡面；上传比例不同的图片时可改用居中裁切。</div>
       </div>
       <div class="field">
         <label for="emission">发光强度 <output id="emissionVal">4.5</output></label>
         <input type="range" id="emission" min="0" max="8" step="0.1" value="4.5">
-        <div class="hint" id="emissionHint">对应 Blender 原理化 BSDF 的 Emission Strength（默认取 .blend 原值）。</div>
+        <div class="hint" id="emissionHint">卡片发光的强度，默认取工程原值。</div>
       </div>
       <div class="field" id="baseField" hidden>
         <label for="base">底图亮度 <output id="baseVal">0.50</output></label>
         <input type="range" id="base" min="0" max="2" step="0.05" value="0.5">
-        <div class="hint">玻璃碎片：图片本身的亮度。.blend 原样的金属底色约 0.04（暗世界里几乎只剩碎片），0 = 原样。</div>
+        <div class="hint">玻璃碎片：图片本身的亮度，0 最暗，越大越亮。</div>
       </div>
       <div class="field">
         <label for="glare">辉光强度 <output id="glareVal">1.00</output></label>
         <input type="range" id="glare" min="0" max="2" step="0.05" value="1">
-        <div class="hint">合成器眩光节点 Strength 的倍率（1.00 = .blend 原值）。</div>
+        <div class="hint">星芒与辉光的强度倍率，1.00 为默认。</div>
       </div>
       <details class="advanced">
         <summary>高级设置</summary>
         <div class="field">
           <label for="exposure">曝光（EV） <output id="exposureVal">0.00</output></label>
           <input type="range" id="exposure" min="-2" max="2" step="0.05" value="0">
-          <div class="hint">对应 Blender 场景视图变换的 Exposure。</div>
+          <div class="hint">整体明暗，默认 0。</div>
         </div>
       </details>
       <button class="btn primary" id="generateBtn" type="button">生成镭射卡</button>
@@ -152,8 +151,8 @@
 </main>
 
 <footer class="foot">
-  <span>HoloCard <span id="footerVersion">v0.1.1</span></span>
-  <span class="hint">开发者:d00944037</span>
+  <span>HoloCard <span id="footerVersion">v0.1.2</span></span>
+  <span class="hint">开发者:Veyr</span>
 </footer>
 
 <script src="js/agx_lut.js"></script>
