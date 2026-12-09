@@ -38,7 +38,7 @@
 | 序 | 类型 | 短哈希 | 完整哈希 | 说明 |
 |---|---|---|---|---|
 | H1 | code | `60b9c04` | `60b9c04f55bf7952630ab06a7f6cc5edb43b2c34` | feat: v0.0.1 镭射卡生成器（双面闪卡 / 密集镭射节点图 + 合成器 + 视图变换移植） |
-| H2 | docs | `«H2»` | `«H2full»` | docs: v0.0.1 变更文档 + 开发者日志（六回溯点齐全） |
+| H2 | docs | `adefb8d` | `adefb8d6f33994d3ee1bdc802e28baeb94c94f98` | docs: v0.0.1 变更文档 + 开发者日志（六回溯点齐全） |
 | H3 | bookkeeping | 本条记录所在提交 | — | chore: 在 CHANGELOG 回填 v0.0.1 的 H2 哈希，闭合回溯链 |
 
 > 验证结论：`node test/validate.mjs` → ALL PASS（34 项）；`node test/with-browser.mjs test/smoke.mjs test/capture_truth.mjs test/capture_probes.mjs test/ui_upload.mjs test/capture_site.mjs` → 全部 ALL PASS（54 项）。
