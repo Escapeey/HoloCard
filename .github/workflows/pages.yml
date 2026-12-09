@@ -1,0 +1,49 @@
+name: Deploy Pages
+
+on:
+  push:
+    branches: [main]
+    # 只改文档的推送（变更文档、开发者日志回填）不影响站点，跳过部署
+    paths-ignore:
+      - "docs/**"
+      - "**.md"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # 纯静态、零依赖：只把页面用得到的文件放进 _site
+      # （不带 .blend / textures / docs / test / tools；页面全部用相对路径，放在子路径 /HoloCard/ 下也能跑）
+      - name: Assemble static site
+        run: |
+          mkdir -p _site/pipeline
+          cp index.html _site/
+          cp -r css js assets _site/
+          cp pipeline/core.mjs _site/pipeline/
+          touch _site/.nojekyll
+          du -sh _site
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

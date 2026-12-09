@@ -8,7 +8,7 @@ import { buildModel, parseGlb, modelArchive, DEFAULTS } from "../pipeline/core.m
   const core = window.HoloCore;
   const MODEL_FX = window.HoloModelFx;
   const { HoloRenderer, orthoView, eyeFromAngles } = window.HoloRender;
-  const VERSION = "v0.3.0";
+  const VERSION = "v0.4.0";
   const THEME_KEY = "holocard-theme";
 
   // 内置素材（assets/presets/）。点击缩略图 = 载入图片 A，图片 B 取下一张（Claude → DeepSeek，与两个 .blend 的默认配对一致）
@@ -31,6 +31,10 @@ import { buildModel, parseGlb, modelArchive, DEFAULTS } from "../pipeline/core.m
   const LAYER_LABEL = { background: "背景", subject: "主体", text: "文字", lineart: "线描图" };
   const MODEL_DIR = "assets/models/";
   const MODEL_GAINS = { line: 1.8, sweep: 1.2, spark: 1, bloom: 1 }; // 特效各滑杆的默认值（描金边 / 扫光按用户要求调高）
+  // 预览的「露脸」角度：正视时镭射环带正好压在角色身上（双卡还会被切成 A/B 两半），往左偏约 17° 环带就退到左下角，角色完整露出。
+  // 自动摆动只在这个角度附近小幅摆动；想看环带扫过整张卡、想看双卡换图，用「跟随鼠标」或 3D 视图。
+  const VIEW_HOME = { yaw: -0.3, pitch: 0.03 };
+  const VIEW_SWAY = { yaw: 0.1, pitch: 0.06 };
 
   const $ = (id) => document.getElementById(id);
   const state = {
@@ -48,7 +52,7 @@ import { buildModel, parseGlb, modelArchive, DEFAULTS } from "../pipeline/core.m
     emission: core.EFFECTS.twin.emission, base: core.EFFECTS.glass.base, glare: 1, exposure: 0,
     activePreset: null,
     viewMode: "2d",
-    yaw: 0, pitch: 0, tYaw: 0, tPitch: 0, pointerInside: false, t0: 0,
+    yaw: VIEW_HOME.yaw, pitch: VIEW_HOME.pitch, tYaw: 0, tPitch: 0, pointerInside: false, t0: 0,
     fixed: null, // 自动化钩子：{ yaw, pitch, dist, scale, w, h, truth }
   };
   let renderer2d = null;
@@ -200,10 +204,10 @@ import { buildModel, parseGlb, modelArchive, DEFAULTS } from "../pipeline/core.m
     if (state.viewMode !== "2d" || state.fixed) { raf = 0; return; }
     raf = requestAnimationFrame(tick);
     const t = (now - state.t0) / 1000;
-    let ty = 0, tp = 0;
-    if (state.sway === "fixed") { /* 正视 */ }
+    let ty = VIEW_HOME.yaw, tp = VIEW_HOME.pitch;
+    if (state.sway === "fixed") { /* 固定在露脸角度 */ }
     else if (state.sway === "pointer" || state.pointerInside) { ty = state.tYaw; tp = state.tPitch; }
-    else { ty = 0.42 * Math.sin(t * 0.9); tp = 0.16 * Math.sin(t * 0.63 + 1.0); }
+    else { ty = VIEW_HOME.yaw + VIEW_SWAY.yaw * Math.sin(t * 0.9); tp = VIEW_HOME.pitch + VIEW_SWAY.pitch * Math.sin(t * 0.63 + 1.0); }
     state.yaw += (ty - state.yaw) * 0.18;
     state.pitch += (tp - state.pitch) * 0.18;
     draw2d();
@@ -543,6 +547,31 @@ import { buildModel, parseGlb, modelArchive, DEFAULTS } from "../pipeline/core.m
     }
   }
 
+  // ---------- 全屏预览 ----------
+  // 桌面用 Fullscreen API；手机（iOS Safari 等）不支持元素全屏时退化成 CSS 固定定位，退出按钮浮在右上角
+  let nativeFullscreen = false;
+  function setFullscreen(on) {
+    const out = $("output");
+    out.classList.toggle("is-fullscreen", on);
+    $("exitFullscreenBtn").hidden = !on;
+    if (on) {
+      const req = out.requestFullscreen || out.webkitRequestFullscreen;
+      if (req) {
+        try {
+          const p = req.call(out, { navigationUI: "hide" });
+          if (p && p.then) p.then(() => { nativeFullscreen = true; }).catch(() => {});
+        } catch (e) { /* 不支持就算了，用 CSS 固定定位 */ }
+      }
+    } else if (document.fullscreenElement || document.webkitFullscreenElement) {
+      (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    }
+    if (state.viewMode === "2d") draw2d();
+  }
+  function onFullscreenChange() {
+    const active = !!(document.fullscreenElement || document.webkitFullscreenElement);
+    if (!active && nativeFullscreen) { nativeFullscreen = false; if ($("output").classList.contains("is-fullscreen")) setFullscreen(false); }
+  }
+
   // ---------- 素材 / 上传 ----------
   function buildPresets() {
     const grid = $("presetGrid");
@@ -665,6 +694,11 @@ import { buildModel, parseGlb, modelArchive, DEFAULTS } from "../pipeline/core.m
     document.querySelectorAll("#viewToggle .seg-btn").forEach((b) => b.addEventListener("click", () => setViewMode(b.dataset.view)));
     document.querySelectorAll("#modeToggle .seg-btn").forEach((b) => b.addEventListener("click", () => setMode(b.dataset.mode)));
     $("resetViewBtn").addEventListener("click", () => viewer && viewer.resetView());
+    $("fullscreenBtn").addEventListener("click", () => setFullscreen(true));
+    $("exitFullscreenBtn").addEventListener("click", () => setFullscreen(false));
+    document.addEventListener("fullscreenchange", onFullscreenChange);
+    document.addEventListener("webkitfullscreenchange", onFullscreenChange);
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && $("output").classList.contains("is-fullscreen") && !document.fullscreenElement) setFullscreen(false); });
     $("autoRotate").addEventListener("change", (e) => viewer && viewer.setAutoRotate(e.target.checked));
 
     try {

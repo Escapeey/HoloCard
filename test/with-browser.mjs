@@ -42,6 +42,9 @@ const tests = process.argv.slice(2);
 if (!tests.length) { console.error("用法: node test/with-browser.mjs <test.mjs> [...]"); process.exit(2); }
 
 const profile = path.join(ROOT, ".chrome-test");
+// 每次用全新的 profile：Chrome 会把 GPU 进程的崩溃次数记在 profile 里，几次之后就把 WebGL 悄悄降级成软件渲染
+// （逐像素对照会莫名其妙超差）。测试 profile 是一次性的，没有需要保留的东西。
+fs.rmSync(profile, { recursive: true, force: true });
 fs.mkdirSync(profile, { recursive: true });
 const server = spawn(process.execPath, [path.join(ROOT, "tools", "serve.mjs"), String(PORT)], { stdio: "ignore" });
 // 图形后端：默认用浏览器自带设置；需要软件渲染时由使用者显式指定 GL_FLAGS（例如 "--use-gl=angle --use-angle=swiftshader"）
@@ -70,7 +73,11 @@ try {
     const gl = await c.eval(`(() => { const g = document.createElement('canvas').getContext('webgl2'); if (!g) return 'no webgl2'; const e = g.getExtension('WEBGL_debug_renderer_info'); return e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : 'n/a'; })()`);
     c.close();
     console.log("WebGL:", gl);
-    if (/swiftshader|llvmpipe|software/i.test(gl)) throw new Error(`测试浏览器在用软件渲染（${gl}）。删掉 ${profile} 后重试，让 Chrome 重新启用真实 GPU。`);
+    if (/swiftshader|llvmpipe|software/i.test(gl)) {
+      // 布局 / 交互类测试可以跑软件渲染；逐像素对照（capture_truth / capture_probes / capture_bandflip / model_render）不行
+      if (!process.env.ALLOW_SOFTWARE) throw new Error(`测试浏览器在用软件渲染（${gl}）。等真实 GPU 可用后重试；只跑布局 / 交互测试可加 ALLOW_SOFTWARE=1。`);
+      console.warn("警告：软件渲染（ALLOW_SOFTWARE=1），逐像素对照类测试的结果不可信。");
+    }
   }
   for (const t of tests) {
     console.log(`\n=== ${t} ===`);
@@ -84,6 +91,15 @@ try {
   console.error(e.message);
   code = 1;
 } finally {
+  // 先让浏览器自己正常退出（Browser.close），实在不行再强杀 —— 强杀会被记成一次 GPU 崩溃
+  try {
+    const ver = await (await fetch(`http://127.0.0.1:${CDP}/json/version`)).json();
+    const c = connect(ver.webSocketDebuggerUrl);
+    await c.open;
+    await c.send("Browser.close");
+    c.close();
+    await sleep(800);
+  } catch (e) { /* 浏览器已经不在了 */ }
   browser.kill();
   server.kill();
   await sleep(300);

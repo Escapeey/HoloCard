@@ -9,7 +9,8 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 
-const DEFAULT_DIR = new THREE.Vector3(0.3, 0.14, 1).normalize();
+// 3D 初始视角与 2D 的「露脸」角度一致：往左偏，镭射环带不压着角色（双卡默认显示图片 A）
+const DEFAULT_DIR = new THREE.Vector3(-0.3, 0.1, 1).normalize();
 const MARGIN = 1.2;
 const MAX_DPR = 2;
 const MAX_SIDE = 2560;

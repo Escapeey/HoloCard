@@ -372,10 +372,39 @@ select:focus-visible { outline: none; box-shadow: var(--neu-pressed-sm), 0 0 0 3
 }
 
 /* ---------- 响应式 ---------- */
+/* 全屏预览：整个输出区铺满视口（桌面用 Fullscreen API，手机不支持时退化成固定定位） */
+.output.is-fullscreen { position: fixed; inset: 0; z-index: 50; padding: 0; gap: 0; background: var(--background); }
+.output.is-fullscreen .output-head { display: none; }
+.output.is-fullscreen .canvas-wrap { flex: 1; min-height: 0; border: 0; border-radius: 0; }
+.output.is-fullscreen .view3d-bar { bottom: max(12px, env(safe-area-inset-bottom)); }
+.fullscreen-exit {
+  position: absolute; z-index: 6;
+  top: max(10px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right));
+}
+/* 手机 / 窄屏：单列，预览吸在顶部，控件在下面滚动（参考 HoloSticker 的单列布局） */
 @media (max-width: 900px) {
-  .layout { grid-template-columns: 1fr; }
-  .controls { overflow: visible; }
-  .canvas-wrap { min-height: 420px; }
+  html, body { height: auto; min-height: 100%; }
+  body { min-height: 100dvh; }
+  .layout { display: flex; flex-direction: column; flex: none; gap: 12px; padding: 12px; }
+  .output { order: -1; position: sticky; top: 0; z-index: 5; gap: 8px; padding-bottom: 8px; background: var(--background); }
+  .output-head { flex-wrap: wrap; gap: 8px; }
+  .output-actions { width: 100%; justify-content: space-between; gap: 6px; }
+  .output-head .btn.primary { padding: 8px 12px; }
+  .stats { gap: 6px; }
+  .stats span { font-size: 11px; padding: 3px 9px; }
+  #statSize, #statTime { display: none; } /* 手机上只留「效果 / 图片」两项，把预览区让出来 */
+  .canvas-wrap { flex: none; height: min(42vh, 360px); min-height: 220px; touch-action: none; }
+  .controls { overflow: visible; padding-right: 0; }
+  .topbar { padding: 8px 12px; }
+  .foot { padding: 8px 12px; }
+  .seg-btn { padding: 8px 10px; }
+  .view3d-bar { left: 8px; right: 8px; bottom: 8px; justify-content: center; flex-wrap: wrap; border-radius: var(--radius-lg); }
+  .view3d-bar .hint { display: none; }
+  input[type="range"] { height: 28px; }
+}
+@media (max-width: 380px) {
+  .badge { display: none; }
+  .output-head .btn { padding: 8px 9px; }
 }
 /* ---------- HoloCard 扩展（v0.0.1）：素材角标 A/B、槽位内选择 ---------- */
 .preset { position: relative; }
