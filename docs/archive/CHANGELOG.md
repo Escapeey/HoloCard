@@ -27,7 +27,7 @@
 | 序 | 类型 | 短哈希 | 完整哈希 | 说明 |
 |---|---|---|---|---|
 | H1 | code | `b7ee46c` | `b7ee46c98cebd4ec4b9072584eb02578716beaef` | fix: v0.1.3 效果显示名「双面闪卡」改为「彩虹镭射」 |
-| H2 | docs | `«H2»` | `«H2full»` | docs: v0.1.3 变更文档 + 开发者日志（六回溯点齐全） |
+| H2 | docs | `3a4c77a` | `3a4c77a5bfb7b573297ecabf12638ac581a87a9e` | docs: v0.1.3 变更文档 + 开发者日志（六回溯点齐全） |
 | H3 | bookkeeping | 本条记录所在提交 | — | chore: 在 CHANGELOG 回填 v0.1.3 的 H2 哈希，闭合回溯链 |
 
 > 验证结论：`node test/validate.mjs` → ALL PASS（40 项）；`node test/with-browser.mjs test/smoke.mjs test/capture_truth.mjs test/capture_probes.mjs test/capture_bandflip.mjs test/ui_upload.mjs test/capture_site.mjs` → 全部 ALL PASS（83 项），合计 123 项。完整日志见 `docs/analysis/test_v0-1-3.log`。
