@@ -25,7 +25,7 @@
       <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
       <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
     </button>
-    <span class="badge" id="versionBadge">v0.1.0</span>
+    <span class="badge" id="versionBadge">v0.1.1</span>
   </div>
 </header>
 
@@ -103,6 +103,11 @@
         <input type="range" id="emission" min="0" max="8" step="0.1" value="4.5">
         <div class="hint" id="emissionHint">对应 Blender 原理化 BSDF 的 Emission Strength（默认取 .blend 原值）。</div>
       </div>
+      <div class="field" id="baseField" hidden>
+        <label for="base">底图亮度 <output id="baseVal">0.50</output></label>
+        <input type="range" id="base" min="0" max="2" step="0.05" value="0.5">
+        <div class="hint">玻璃碎片：图片本身的亮度。.blend 原样的金属底色约 0.04（暗世界里几乎只剩碎片），0 = 原样。</div>
+      </div>
       <div class="field">
         <label for="glare">辉光强度 <output id="glareVal">1.00</output></label>
         <input type="range" id="glare" min="0" max="2" step="0.05" value="1">
@@ -147,7 +152,7 @@
 </main>
 
 <footer class="foot">
-  <span>HoloCard <span id="footerVersion">v0.1.0</span></span>
+  <span>HoloCard <span id="footerVersion">v0.1.1</span></span>
   <span class="hint">开发者:d00944037</span>
 </footer>
 

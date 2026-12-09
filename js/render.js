@@ -37,7 +37,7 @@
       }
       this.aniso = gl.getExtension("EXT_texture_filter_anisotropic");
       this.effect = null;
-      this.params = { emissionScale: 1, glareScale: 1, exposure: 0, background: "dark", fit: "stretch", maskMode: 0 };
+      this.params = { emissionScale: 1, glareScale: 1, exposure: 0, background: "dark", fit: "stretch", maskMode: 0, baseScale: 1 };
       this.programs = { material: {}, star: {} };
       this.images = { a: null, b: null };
       this.textures = { a: null, b: null };
@@ -276,6 +276,7 @@
       const vd = view.viewDir || [0, 0, 1];
       prog.v3("uViewDir", vd[0], vd[1], vd[2]);
       prog.f1("uEmission", E.emission * this.params.emissionScale);
+      prog.f1("uBase", E.base != null ? E.base * this.params.baseScale : 0);
       prog.v3("uWorld", core.WORLD, core.WORLD, core.WORLD);
       prog.f1("uPixel", view.pixel || 0.002);
       prog.i1("uTruth", view.truth ? 1 : view.probe || 0);

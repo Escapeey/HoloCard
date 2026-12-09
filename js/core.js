@@ -128,6 +128,7 @@
       blurb: "4D 沃罗诺伊玻璃碎片 + 视角驱动点亮 + 迷幻色彩自发光；合成器：Simple Star → Bloom",
       viewTransform: "agx",
       emission: 10.0, // 运算.003：颜色渐变.004 × 10 → 自发光 Strength
+      base: 0.5, // 底图亮度：.blend 原样的金属底色只有约 0.04（暗世界反射），画面几乎只剩碎片；默认给图片一个直接的环境光项
       coat: 1.0,
       roughness: 0.5, // 原理化 BSDF Roughness
       objectYScale: 1.8,
@@ -518,6 +519,7 @@ uniform vec3 uWorld;      // 世界背景辐亮度（金属/清漆反射）
 uniform float uPixel;     // 每输出像素对应的卡片单位（边缘抗锯齿）
 uniform int uTruth;       // 1 = 只输出节点图颜色（不含 BSDF 光照/合成器）；2..7 = 节点探针
 uniform int uMaskMode;    // 0 = 环带驱动换图（双卡默认）；1 = Blender 原版反射遮罩（真值/探针）；2 = 单卡（恒为图片 A）
+uniform float uBase;      // 底图亮度（只有玻璃碎片用到；0 = .blend 原样的纯金属底色）
 in vec2 vPos;
 out vec4 outColor;
 `;
@@ -663,7 +665,7 @@ ${MATERIAL_BEGIN}${shapeCode(E)}
   gFactor = f; gEmitColor = emitColor; gBand = band; gCellColor = cellColor; gNoise = noise; gBandRaw = bandRaw;
   // 原理化 BSDF：Metallic 1 / Roughness ${glf(E.roughness)} / Coat ${glf(E.coat)}（均匀世界）
   float Fc = ${glf(E.coat)} * (0.04 + 0.96 * f5);
-  vec3 bsdf = ((1.0 - Fc) * env_brdf_approx(img, ${glf(E.roughness)}, ndv) + Fc) * uWorld;
+  vec3 bsdf = ((1.0 - Fc) * env_brdf_approx(img, ${glf(E.roughness)}, ndv) + Fc) * uWorld + img * uBase;
   vec3 radiance = mix(bsdf, emitColor * strength, f);
   if (uTruth == 1) radiance = mix(img, emitColor * strength, f);
   if (uTruth == 2) radiance = vec3(f);

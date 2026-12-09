@@ -36,6 +36,7 @@ const snap = async () => JSON.parse(await c.eval(`JSON.stringify({
   mode: HoloApp.state.mode, slotBHidden: document.getElementById("slotB").hidden, aTitle: document.getElementById("aTitle").textContent,
   glassHidden: document.querySelector("#effect option[value=glass]").hidden, effect: document.getElementById("effect").value,
   statEffect: document.getElementById("statEffect").textContent, emission: +document.getElementById("emission").value, emissionMax: +document.getElementById("emission").max,
+  baseShown: !document.getElementById("baseField").hidden, base: +document.getElementById("base").value,
   mean: (() => { const p = HoloApp.readPixels(); let s = 0; for (let i = 0; i < p.length; i += 4) s += p[i] + p[i+1] + p[i+2]; return s / (p.length / 4 * 3); })()
 })`));
 async function setFile(selector, file) {
@@ -95,7 +96,7 @@ check("单卡：点击素材只载入图片（不配对 B、不显示 B 角标�
 await c.eval(`(() => { const e = document.getElementById("effect"); e.value = "glass"; e.dispatchEvent(new Event("change", { bubbles: true })); })()`);
 await sleep(500);
 s = await snap();
-check("单卡 + 玻璃碎片：发光默认 10、量程 20、渲染非黑", s.effect === "glass" && s.emission === 10 && s.emissionMax === 20 && s.statEffect.includes("玻璃碎片镭射") && s.mean > 5, JSON.stringify({ effect: s.effect, emission: s.emission, max: s.emissionMax, mean: +s.mean.toFixed(1) }));
+check("单卡 + 玻璃碎片：发光默认 10、量程 20、渲染非黑", s.effect === "glass" && s.emission === 10 && s.emissionMax === 20 && s.statEffect.includes("玻璃碎片镭射") && s.mean > 5 && s.baseShown && s.base === 0.5, JSON.stringify({ effect: s.effect, emission: s.emission, max: s.emissionMax, mean: +s.mean.toFixed(1) }));
 await c.eval(`document.querySelector("#modeToggle [data-mode=dual]").click()`);
 await sleep(500);
 s = await snap();

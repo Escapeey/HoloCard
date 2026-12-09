@@ -153,6 +153,15 @@ await c.eval(`(() => { const e = document.getElementById("effect"); e.value = "g
 await sleep(500);
 s = JSON.parse(await state());
 check("单卡 + 玻璃碎片：发光默认 10", s.effect === "glass" && +s.emission === 10 && s.statEffect.includes("玻璃碎片镭射"), JSON.stringify({ effect: s.effect, emission: s.emission }));
+check("单卡 + 玻璃碎片：底图亮度滑杆默认 0.5、量程 0–2", await c.eval(`(() => { const b = document.getElementById("base"); return !document.getElementById("baseField").hidden && +b.value === 0.5 && b.min === "0" && b.max === "2"; })()`));
+const meanNow = () => c.eval(`(() => { const p = HoloApp.readPixels(); let s = 0; for (let i = 0; i < p.length; i += 4) s += p[i] + p[i + 1] + p[i + 2]; return s / (p.length / 4 * 3); })()`);
+const m05 = await meanNow();
+await c.eval(`(() => { const b = document.getElementById("base"); b.value = 0; b.dispatchEvent(new Event("input", { bubbles: true })); })()`);
+await sleep(300);
+const m0 = await meanNow();
+check("底图亮度 0（.blend 原样）明显更暗", m0 < m05 - 10, `mean ${m0.toFixed(1)} < ${m05.toFixed(1)}`);
+await c.eval(`(() => { const b = document.getElementById("base"); b.value = 0.5; b.dispatchEvent(new Event("input", { bubbles: true })); })()`);
+await sleep(300);
 await shot("site_2d_single_glass_light.png");
 await c.eval(`document.querySelector('#viewToggle .seg-btn[data-view="3d"]').click()`);
 await c.until(`!!(HoloApp.viewer && HoloApp.viewer.canvas.width > 100)`, 30000);

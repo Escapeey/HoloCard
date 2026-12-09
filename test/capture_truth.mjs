@@ -111,7 +111,7 @@ for (const cs of CASES) {
     for (const cam of ["front", "persp"]) {
       const w = cam === "front" ? 1080 : 1920, h = cam === "front" ? 1920 : 1080;
       const q = `preset=Claude&b=DeepSeek&effect=${cs.effect}` + (cs.pageMode ? `&mode=${cs.pageMode}` : "") + `&fix=1&w=${w}&h=${h}` +
-        (cam === "front" ? `&scale=${FRONT_SCALE}&dist=10&ortho=1` : "") + (mode === "truth" ? "&truth=1" : (cs.pageMode ? "" : "&mask=1")); // 完整管线对照用 Blender 原版反射遮罩（网页默认是环带驱动换图，见 capture_bandflip.mjs）
+        (cam === "front" ? `&scale=${FRONT_SCALE}&dist=10&ortho=1` : "") + (mode === "truth" ? "&truth=1" : (cs.pageMode ? "&base=0" : "&mask=1")); // 完整管线对照用 .blend 原样参数：反射遮罩（mask=1）/ 纯金属底色（base=0） // 完整管线对照用 Blender 原版反射遮罩（网页默认是环带驱动换图，见 capture_bandflip.mjs）
       await load(q);
       if (cam === "front") await c.eval(`HoloApp.generate()`);
       else await c.eval(`HoloApp.renderBlendCamera(${mode === "truth"})`);

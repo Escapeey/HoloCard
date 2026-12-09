@@ -5,7 +5,7 @@ import { CardViewer, blendCamera, viewFromCamera } from "./view3d.js";
   "use strict";
   const core = window.HoloCore;
   const { HoloRenderer, orthoView, eyeFromAngles } = window.HoloRender;
-  const VERSION = "v0.1.0";
+  const VERSION = "v0.1.1";
   const THEME_KEY = "holocard-theme";
 
   // 内置素材（assets/presets/）。点击缩略图 = 载入图片 A，图片 B 取下一张（Claude → DeepSeek，与两个 .blend 的默认配对一致）
@@ -30,7 +30,7 @@ import { CardViewer, blendCamera, viewFromCamera } from "./view3d.js";
     a: null, b: null, aLabel: "", bLabel: "",
     mode: "dual", // 效果大类：dual 双卡切换（A/B 两张图随视角换图）| single 单卡镭射（一张图 + 镭射效果）
     effect: "twin", background: "dark", sway: "auto", fit: "stretch",
-    emission: core.EFFECTS.twin.emission, glare: 1, exposure: 0,
+    emission: core.EFFECTS.twin.emission, base: core.EFFECTS.glass.base, glare: 1, exposure: 0,
     activePreset: null,
     viewMode: "2d",
     yaw: 0, pitch: 0, tYaw: 0, tPitch: 0, pointerInside: false, t0: 0,
@@ -136,6 +136,7 @@ import { CardViewer, blendCamera, viewFromCamera } from "./view3d.js";
       background: state.background,
       fit: state.fit,
       maskMode: state.mode === "single" ? 2 : 0, // 0 环带驱动换图 / 2 单卡恒为图片 A
+      baseScale: E.base != null ? state.base / E.base : 1, // 底图亮度（只有玻璃碎片有）
     };
   }
 
@@ -240,6 +241,10 @@ import { CardViewer, blendCamera, viewFromCamera } from "./view3d.js";
       ? "对应 Blender 自发光节点的 Strength（颜色渐变.004 × 10，默认取 .blend 原值）。"
       : "对应 Blender 原理化 BSDF 的 Emission Strength（默认取 .blend 原值）。";
     paintRange(em);
+    // 底图亮度：只有带 base 参数的效果（玻璃碎片）显示
+    const hasBase = E.base != null;
+    $("baseField").hidden = !hasBase;
+    if (hasBase) { if (resetEmission) state.base = E.base; const bs = $("base"); bs.value = state.base; $("baseVal").textContent = (+state.base).toFixed(2); paintRange(bs); }
     applyParams();
   }
 
@@ -393,6 +398,8 @@ import { CardViewer, blendCamera, viewFromCamera } from "./view3d.js";
     $("fit").addEventListener("change", (e) => { state.fit = e.target.value; applyParams(); draw2d(); });
     const em = $("emission");
     em.addEventListener("input", () => { state.emission = +em.value; $("emissionVal").textContent = state.emission.toFixed(1); paintRange(em); applyParams(); draw2d(); });
+    const bs = $("base");
+    bs.addEventListener("input", () => { state.base = +bs.value; $("baseVal").textContent = state.base.toFixed(2); paintRange(bs); applyParams(); draw2d(); });
     const gl = $("glare");
     gl.value = state.glare; $("glareVal").textContent = state.glare.toFixed(2); paintRange(gl);
     gl.addEventListener("input", () => { state.glare = +gl.value; $("glareVal").textContent = state.glare.toFixed(2); paintRange(gl); applyParams(); draw2d(); });
@@ -419,6 +426,7 @@ import { CardViewer, blendCamera, viewFromCamera } from "./view3d.js";
     else if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) { state.sway = "fixed"; $("sway").value = "fixed"; }
     if (q.get("fit") === "cover") { state.fit = "cover"; $("fit").value = state.fit; }
     if (q.get("emission")) state.emission = Math.min(core.EFFECTS[state.effect].emission * 2, Math.max(0, +q.get("emission") || 0));
+    if (q.get("base")) state.base = Math.min(2, Math.max(0, +q.get("base") || 0)); // 自动化：底图亮度（0 = .blend 原样）
     if (q.get("glare")) state.glare = Math.min(2, Math.max(0, +q.get("glare") || 0));
     if (q.get("exposure")) state.exposure = Math.min(2, Math.max(-2, +q.get("exposure") || 0));
     if (q.get("view") === "3d") autoView3d = true;
@@ -430,6 +438,8 @@ import { CardViewer, blendCamera, viewFromCamera } from "./view3d.js";
     }
     setMode(q.get("mode") === "single" ? "single" : "dual", true);
     applyEffect(!q.get("emission"));
+    // 底图亮度：applyEffect 会把 base 重置成效果默认值，这里在之后按 URL 参数再设一次（自动化用，0 = .blend 原样）
+    if (q.get("base") && core.EFFECTS[state.effect].base != null) { state.base = Math.min(2, Math.max(0, +q.get("base") || 0)); bs.value = state.base; $("baseVal").textContent = state.base.toFixed(2); paintRange(bs); applyParams(); }
     if (q.get("glare")) { gl.value = state.glare; $("glareVal").textContent = state.glare.toFixed(2); paintRange(gl); }
     if (q.get("exposure")) { ex.value = state.exposure; $("exposureVal").textContent = state.exposure.toFixed(2); paintRange(ex); }
 
