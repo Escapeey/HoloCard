@@ -34,7 +34,7 @@
 | 序 | 类型 | 短哈希 | 完整哈希 | 说明 |
 |---|---|---|---|---|
 | H1 | code | `ba592b6` | `ba592b6af0be8aa940fd721873635d9084d41bb7` | feat: v0.1.0 效果大类切换（双卡 / 单卡）+ 玻璃碎片镭射 + 双卡环带驱动换图 |
-| H2 | docs | `«H2»` | `«H2full»` | docs: v0.1.0 变更文档 + 开发者日志（六回溯点齐全） |
+| H2 | docs | `9c45eca` | `9c45eca5a7124beedfa24cdfc48539fa288e0fb8` | docs: v0.1.0 变更文档 + 开发者日志（六回溯点齐全） |
 | H3 | bookkeeping | 本条记录所在提交 | — | chore: 在 CHANGELOG 回填 v0.1.0 的 H2 哈希，闭合回溯链 |
 
 > 验证结论：`node test/validate.mjs` → ALL PASS（39 项）；`node test/with-browser.mjs test/smoke.mjs test/capture_truth.mjs test/capture_probes.mjs test/capture_bandflip.mjs test/ui_upload.mjs test/capture_site.mjs` → 全部 ALL PASS（79 项），合计 118 项。完整日志见 `docs/analysis/test_v0-1-0.log`。
