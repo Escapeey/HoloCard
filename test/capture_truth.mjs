@@ -24,6 +24,7 @@ const BAND = 24;
 const CASES = [
   { key: "twin", blend: "双面闪卡", effect: "twin" },
   { key: "dense", blend: "密集镭射", effect: "dense" },
+  { key: "glass", blend: "玻璃碎片镭射", effect: "glass", pageMode: "single" },
 ];
 // 判定口径（/255）
 const RULES = {
@@ -101,7 +102,7 @@ async function saveCanvas(name) {
 async function load(query) {
   await c.send("Page.navigate", { url: SITE + "?" + query });
   await c.waitEvent("Page.loadEventFired");
-  await c.until(`!!(window.HoloApp && HoloApp.state.a && HoloApp.state.b && HoloApp.renderer && HoloApp.renderer.hasImages())`, 60000);
+  await c.until(`!!(window.HoloApp && HoloApp.state.a && (HoloApp.state.mode === "single" || HoloApp.state.b) && HoloApp.renderer && HoloApp.renderer.hasImages())`, 60000);
   await sleep(200);
 }
 
@@ -109,8 +110,8 @@ for (const cs of CASES) {
   for (const mode of ["truth", "reference"]) {
     for (const cam of ["front", "persp"]) {
       const w = cam === "front" ? 1080 : 1920, h = cam === "front" ? 1920 : 1080;
-      const q = `preset=Claude&b=DeepSeek&effect=${cs.effect}&fix=1&w=${w}&h=${h}` +
-        (cam === "front" ? `&scale=${FRONT_SCALE}&dist=10&ortho=1` : "") + (mode === "truth" ? "&truth=1" : "");
+      const q = `preset=Claude&b=DeepSeek&effect=${cs.effect}` + (cs.pageMode ? `&mode=${cs.pageMode}` : "") + `&fix=1&w=${w}&h=${h}` +
+        (cam === "front" ? `&scale=${FRONT_SCALE}&dist=10&ortho=1` : "") + (mode === "truth" ? "&truth=1" : (cs.pageMode ? "" : "&mask=1")); // 完整管线对照用 Blender 原版反射遮罩（网页默认是环带驱动换图，见 capture_bandflip.mjs）
       await load(q);
       if (cam === "front") await c.eval(`HoloApp.generate()`);
       else await c.eval(`HoloApp.renderBlendCamera(${mode === "truth"})`);

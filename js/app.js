@@ -5,7 +5,7 @@ import { CardViewer, blendCamera, viewFromCamera } from "./view3d.js";
   "use strict";
   const core = window.HoloCore;
   const { HoloRenderer, orthoView, eyeFromAngles } = window.HoloRender;
-  const VERSION = "v0.0.1";
+  const VERSION = "v0.1.0";
   const THEME_KEY = "holocard-theme";
 
   // 内置素材（assets/presets/）。点击缩略图 = 载入图片 A，图片 B 取下一张（Claude → DeepSeek，与两个 .blend 的默认配对一致）
@@ -28,6 +28,7 @@ import { CardViewer, blendCamera, viewFromCamera } from "./view3d.js";
   const $ = (id) => document.getElementById(id);
   const state = {
     a: null, b: null, aLabel: "", bLabel: "",
+    mode: "dual", // 效果大类：dual 双卡切换（A/B 两张图随视角换图）| single 单卡镭射（一张图 + 镭射效果）
     effect: "twin", background: "dark", sway: "auto", fit: "stretch",
     emission: core.EFFECTS.twin.emission, glare: 1, exposure: 0,
     activePreset: null,
@@ -121,7 +122,7 @@ import { CardViewer, blendCamera, viewFromCamera } from "./view3d.js";
       const id = el.dataset.id;
       el.classList.toggle("active", state.a && state.a.presetId === id);
       el.querySelector('[data-slot="a"]').hidden = !(state.a && state.a.presetId === id);
-      el.querySelector('[data-slot="b"]').hidden = !(state.b && state.b.presetId === id);
+      el.querySelector('[data-slot="b"]').hidden = !(state.mode === "dual" && state.b && state.b.presetId === id);
     });
   }
 
@@ -134,6 +135,7 @@ import { CardViewer, blendCamera, viewFromCamera } from "./view3d.js";
       exposure: state.exposure,
       background: state.background,
       fit: state.fit,
+      maskMode: state.mode === "single" ? 2 : 0, // 0 环带驱动换图 / 2 单卡恒为图片 A
     };
   }
 
@@ -142,7 +144,7 @@ import { CardViewer, blendCamera, viewFromCamera } from "./view3d.js";
     const f = state.fixed;
     const w = renderer2d.canvas.width, h = renderer2d.canvas.height;
     const o = orthoView(w, h, E.quadHalf, 1.18, f ? f.scale || 0 : 0);
-    const eye = eyeFromAngles(state.yaw, state.pitch, f && f.dist ? f.dist : EYE_DIST);
+    const eye = eyeFromAngles(f ? f.yaw : state.yaw, f ? f.pitch : state.pitch, f && f.dist ? f.dist : EYE_DIST); // 自动化机位直接用 fixed 的 yaw/pitch
     const len = Math.hypot(eye[0], eye[1], eye[2]) || 1;
     return {
       eye,
@@ -153,6 +155,7 @@ import { CardViewer, blendCamera, viewFromCamera } from "./view3d.js";
       pixel: o.pixel,
       truth: !!(f && f.truth),
       probe: f && f.probe ? f.probe : 0,
+      maskMode: f && f.maskMode != null ? f.maskMode : undefined, // 自动化：1 = 强制 Blender 原版反射遮罩
     };
   }
 
@@ -202,7 +205,7 @@ import { CardViewer, blendCamera, viewFromCamera } from "./view3d.js";
     const c = state.viewMode === "2d" ? $("preview") : viewer.canvas;
     $("statEffect").textContent = `效果 ${E.name}`;
     $("statSize").textContent = `画布 ${c.width}×${c.height}`;
-    $("statImages").textContent = `A ${state.aLabel || "—"} · B ${state.bLabel || "同 A"}`;
+    $("statImages").textContent = state.mode === "single" ? `图片 ${state.aLabel || "—"}` : `A ${state.aLabel || "—"} · B ${state.bLabel || "同 A"}`;
     $("statTime").textContent = `${ms} ms`;
     $("downloadBtn").disabled = false;
     $("preview").hidden = state.viewMode !== "2d";
@@ -230,10 +233,33 @@ import { CardViewer, blendCamera, viewFromCamera } from "./view3d.js";
     if (viewer) viewer.setEffect(state.effect);
     $("effectInfo").textContent = E.blurb;
     const em = $("emission");
+    em.max = String(E.emission * 2); // 发光量程 = .blend 原值 ×2（4.5→9 / 2.0→4 / 10→20）
     em.value = state.emission;
     $("emissionVal").textContent = (+state.emission).toFixed(1);
+    $("emissionHint").textContent = E.kind === "shards"
+      ? "对应 Blender 自发光节点的 Strength（颜色渐变.004 × 10，默认取 .blend 原值）。"
+      : "对应 Blender 原理化 BSDF 的 Emission Strength（默认取 .blend 原值）。";
     paintRange(em);
     applyParams();
+  }
+
+  // ---------- 效果大类：双卡切换 / 单卡镭射 ----------
+  function setMode(mode, silent) {
+    state.mode = mode === "single" ? "single" : "dual";
+    const single = state.mode === "single";
+    document.querySelectorAll("#modeToggle .seg-btn").forEach((b) => b.classList.toggle("active", b.dataset.mode === state.mode));
+    $("slotB").hidden = single;
+    $("slots").classList.toggle("single", single);
+    $("aTitle").textContent = single ? "图片" : "图片 A";
+    $("sourceHint").textContent = single
+      ? "点击内置素材一键载入图片，或上传本地图片 / 在槽位里选择内置素材。"
+      : "点击内置素材一键载入「图片 A + 图片 B」（B 取下一张），或分别为两个槽位上传本地图片 / 选择内置素材。";
+    const sel = $("effect");
+    for (const opt of sel.options) opt.hidden = !(opt.dataset.modes || "").split(" ").includes(state.mode);
+    if (sel.selectedOptions[0] && sel.selectedOptions[0].hidden) { state.effect = "twin"; sel.value = "twin"; } // 该大类没有的效果回落到双面闪卡
+    updatePresetTags();
+    applyEffect(true);
+    if (!silent) generate();
   }
 
   // ---------- 2D / 3D 视图切换 ----------
@@ -296,10 +322,9 @@ import { CardViewer, blendCamera, viewFromCamera } from "./view3d.js";
   }
 
   async function selectPreset(p) {
-    const next = PRESETS[(PRESETS.indexOf(p) + 1) % PRESETS.length];
     try {
       await loadPreset(p, "a");
-      await loadPreset(next, "b");
+      if (state.mode === "dual") await loadPreset(PRESETS[(PRESETS.indexOf(p) + 1) % PRESETS.length], "b");
       generate();
     } catch (e) { showPlaceholder(e.message); }
   }
@@ -353,6 +378,7 @@ import { CardViewer, blendCamera, viewFromCamera } from "./view3d.js";
     $("generateBtn").addEventListener("click", generate);
     $("downloadBtn").addEventListener("click", download);
     document.querySelectorAll("#viewToggle .seg-btn").forEach((b) => b.addEventListener("click", () => setViewMode(b.dataset.view)));
+    document.querySelectorAll("#modeToggle .seg-btn").forEach((b) => b.addEventListener("click", () => setMode(b.dataset.mode)));
     $("resetViewBtn").addEventListener("click", () => viewer && viewer.resetView());
     $("autoRotate").addEventListener("change", (e) => viewer && viewer.setAutoRotate(e.target.checked));
 
@@ -384,7 +410,7 @@ import { CardViewer, blendCamera, viewFromCamera } from "./view3d.js";
     wrap.addEventListener("pointerleave", () => { state.pointerInside = false; });
     window.addEventListener("resize", () => { if (state.viewMode === "2d") draw2d(); });
 
-    // URL 参数（分享 / 自动化）: ?preset=Claude&b=DeepSeek&effect=twin&background=dark&sway=auto&emission=4.5&glare=1&exposure=0&view=3d&auto=1
+    // URL 参数（分享 / 自动化）: ?mode=dual|single&preset=Claude&b=DeepSeek&effect=twin|dense|glass&background=dark&sway=auto&emission=4.5&glare=1&exposure=0&view=3d&auto=1
     const q = new URLSearchParams(location.search);
     if (q.get("effect") && core.EFFECTS[q.get("effect")]) { state.effect = q.get("effect"); $("effect").value = state.effect; }
     if (q.get("background")) { state.background = q.get("background"); $("background").value = state.background; }
@@ -392,16 +418,17 @@ import { CardViewer, blendCamera, viewFromCamera } from "./view3d.js";
     // 系统开启「减少动态效果」且用户没显式指定时，默认固定正视（不做自动摆动）
     else if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) { state.sway = "fixed"; $("sway").value = "fixed"; }
     if (q.get("fit") === "cover") { state.fit = "cover"; $("fit").value = state.fit; }
-    if (q.get("emission")) state.emission = Math.min(8, Math.max(0, +q.get("emission") || 0));
+    if (q.get("emission")) state.emission = Math.min(core.EFFECTS[state.effect].emission * 2, Math.max(0, +q.get("emission") || 0));
     if (q.get("glare")) state.glare = Math.min(2, Math.max(0, +q.get("glare") || 0));
     if (q.get("exposure")) state.exposure = Math.min(2, Math.max(-2, +q.get("exposure") || 0));
     if (q.get("view") === "3d") autoView3d = true;
     if (q.get("fix")) {
       state.fixed = {
         yaw: +(q.get("yaw") || 0), pitch: +(q.get("pitch") || 0), dist: +(q.get("dist") || 0),
-        scale: +(q.get("scale") || 0), w: +(q.get("w") || 0), h: +(q.get("h") || 0), truth: q.get("truth") === "1", ortho: q.get("ortho") === "1", probe: +(q.get("probe") || 0),
+        scale: +(q.get("scale") || 0), w: +(q.get("w") || 0), h: +(q.get("h") || 0), truth: q.get("truth") === "1", ortho: q.get("ortho") === "1", probe: +(q.get("probe") || 0), maskMode: q.get("mask") ? +q.get("mask") : null,
       };
     }
+    setMode(q.get("mode") === "single" ? "single" : "dual", true);
     applyEffect(!q.get("emission"));
     if (q.get("glare")) { gl.value = state.glare; $("glareVal").textContent = state.glare.toFixed(2); paintRange(gl); }
     if (q.get("exposure")) { ex.value = state.exposure; $("exposureVal").textContent = state.exposure.toFixed(2); paintRange(ex); }
@@ -412,13 +439,14 @@ import { CardViewer, blendCamera, viewFromCamera } from "./view3d.js";
       state,
       get renderer() { return renderer2d; },
       get viewer() { return viewer; },
-      generate, setViewMode, draw2d,
+      generate, setViewMode, setMode, draw2d,
       setFixed(v) { state.fixed = v; },
       /** 用 .blend 默认透视相机在 2D 画布上渲染一帧（真值对照用）。 */
       renderBlendCamera(truth) {
         sizeCanvas();
         const v = viewFromCamera(blendCamera(renderer2d.canvas.width / renderer2d.canvas.height), renderer2d.canvas.height);
         v.truth = !!truth;
+        v.maskMode = state.fixed && state.fixed.maskMode != null ? state.fixed.maskMode : undefined;
         renderer2d.render(v);
       },
       readPixels() { return renderer2d.readPixels(); },
@@ -427,8 +455,9 @@ import { CardViewer, blendCamera, viewFromCamera } from "./view3d.js";
     const presetId = q.get("preset");
     const p = PRESETS.find((x) => x.id === presetId);
     if (p) {
-      const pb = PRESETS.find((x) => x.id === q.get("b")) || PRESETS[(PRESETS.indexOf(p) + 1) % PRESETS.length];
-      Promise.all([loadPreset(p, "a"), loadPreset(pb, "b")]).then(generate).catch((e) => showPlaceholder(e.message));
+      const jobs = [loadPreset(p, "a")];
+      if (state.mode === "dual") jobs.push(loadPreset(PRESETS.find((x) => x.id === q.get("b")) || PRESETS[(PRESETS.indexOf(p) + 1) % PRESETS.length], "b"));
+      Promise.all(jobs).then(generate).catch((e) => showPlaceholder(e.message));
     } else if (q.get("auto")) {
       selectPreset(PRESETS[0]);
     }

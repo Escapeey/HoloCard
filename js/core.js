@@ -29,12 +29,14 @@
   const EFFECTS = {
     dense: {
       id: "dense",
+      kind: "mask",
       name: "密集镭射",
       blend: "密集镭射.blend",
       blurb: "细密织纹镭射 + 宽角度双图渐变；合成器：眩光 Streaks",
       viewTransform: "agx",
       emission: 2.0, // 原理化 BSDF Emission Strength
       coat: 0.1818181872367859,
+      objectYScale: 1.8, // 平面物体缩放 (1, 1.8, 1)
       quadHalf: [1.0, 1.8], // 平面 2.0 × 3.6（世界单位）
       faceHalf: [1.0, 1.8],
       faceRadius: 0.0,
@@ -68,12 +70,14 @@
     },
     twin: {
       id: "twin",
+      kind: "mask",
       name: "双面闪卡",
       blend: "双面闪卡.blend",
       blurb: "点阵彩虹环带 + 视角驱动高光闪点，约 ±2° 翻转 A/B 图；合成器：Simple Star → Bloom",
       viewTransform: "standard",
       emission: 4.5,
       coat: 1.0,
+      objectYScale: OBJECT_Z_SCALE, // 两个平面的物体缩放 (1, 1, 1.2)
       quadHalf: [1.0, 1.53 * OBJECT_Z_SCALE], // 边框 平面.001：2.0 × 3.672
       faceHalf: [0.9791836142539978, 1.509183645248413 * OBJECT_Z_SCALE], // 卡面 平面：1.958 × 3.622
       faceRadius: 0.06828, // 物体局部坐标下的圆角半径
@@ -113,6 +117,42 @@
       glare: [
         { type: "SIMPLE_STAR", threshold: 1.0, smoothness: 0.1, strength: 0.2, size: 0.5, streaks: 4, angle: 0.0, iterations: 2, fade: 0.9, colorModulation: 0.25, diagonal: true, quality: "MEDIUM" },
         { type: "BLOOM", threshold: 1.0, smoothness: 0.1, strength: 0.2, size: 0.5, quality: "MEDIUM" },
+      ],
+    },
+    // 单卡效果：图片只做金属底色，视角点亮的「玻璃碎片」自发光叠在上面（混合着色器）
+    glass: {
+      id: "glass",
+      kind: "shards",
+      name: "玻璃碎片镭射",
+      blend: "玻璃碎片镭射.blend",
+      blurb: "4D 沃罗诺伊玻璃碎片 + 视角驱动点亮 + 迷幻色彩自发光；合成器：Simple Star → Bloom",
+      viewTransform: "agx",
+      emission: 10.0, // 运算.003：颜色渐变.004 × 10 → 自发光 Strength
+      coat: 1.0,
+      roughness: 0.5, // 原理化 BSDF Roughness
+      objectYScale: 1.8,
+      quadHalf: [1.0, 1.8],
+      faceHalf: [1.0, 1.8],
+      faceRadius: 0.0460548400878906, // 1 - 0.9539451599121094（圆角矩形的顶点差，物体局部坐标）
+      frame: null,
+      uvRect: [0.0, 1.0, 0.0, 1.0],
+      shards: {
+        cell: { // 沃罗诺伊纹理（4D F1）+ 映射.003 + 颜色渐变.003
+          loc: [0.44, 0, 0], mapScale: [1, 0.8, 1], wScale: 0.2,
+          scale: 20.0, detail: 0.1, roughness: 0.5, lacunarity: 2.0, randomness: 1.0,
+          ramp: { interp: "LINEAR", stops: [[0.7381818294525146, [0, 0, 0]], [1.0, [1, 1, 1]]] },
+        },
+        noise: { scale: 1000.0, detail: 0.1, roughness: 0.5, lacunarity: 2.0, randomness: 1.0, gain: -0.2 }, // 沃罗诺伊纹理.001 + 矢量运算
+        band: { // 运算(ADD) → 运算.001(×6) → 运算.002(PINGPONG) → 颜色渐变.004
+          mapping: { loc: [0, 0, 0], rot: [0, 0, 0], scale: [1, 0, -1] }, // 映射.004：反射 → (Rx, 0, -Rz)
+          mult: 6.0, pingpong: 1.0,
+          ramp: { interp: "LINEAR", stops: [[0.4145454168319702, [0, 0, 0]], [1.0, [1, 1, 1]]] },
+        },
+        magic: { scale: 0.6, distortion: 2.0, depth: 3, saturation: 2.0 }, // 迷幻纹理（turbulence_depth 实测 3）→ 色相/饱和度/明度
+      },
+      glare: [
+        { type: "SIMPLE_STAR", threshold: 1.0, smoothness: 0.1, strength: 1.0, size: 0.5, streaks: 4, angle: 0.0, iterations: 2, fade: 0.9, colorModulation: 0.25, diagonal: true, quality: "MEDIUM" },
+        { type: "BLOOM", threshold: 1.0, smoothness: 0.1, strength: 1.0, size: 0.5, quality: "MEDIUM" },
       ],
     },
   };
@@ -293,6 +333,138 @@ float sd_round_rect(vec2 p, vec2 b, float r) {
   vec2 q = abs(p) - b + r;
   return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
 }
+// ---- 4D 沃罗诺伊（玻璃碎片）：hash_int4_to_vec4（PCG4D，int32 回绕语义用 uint 逐位复现） ----
+uvec4 sar16_4(uvec4 v) { return (v >> 16) | (uvec4(greaterThan(v, uvec4(0x7FFFFFFFu))) * 0xFFFF0000u); }
+vec4 hash_int4_to_vec4(ivec4 k) {
+  uvec4 v = uvec4(k);
+  v = v * 1664525u + 1013904223u;
+  v.x += v.y * v.w;
+  v.y += v.z * v.x;
+  v.z += v.x * v.y;
+  v.w += v.y * v.z;
+  v = v ^ sar16_4(v);
+  v.x += v.y * v.w;
+  v.y += v.z * v.x;
+  v.z += v.x * v.y;
+  v.w += v.y * v.z;
+  return vec4(v & 0x7fffffffu) * (1.0 / 2147483647.0);
+}
+// 沃罗诺伊 4D F1（EUCLIDEAN）：返回距离与最近格子的颜色（Blender: hash_int4_to_vec4(...).xyz）
+void voronoi_f1_4d(vec4 coord, float randomness, out float dist, out vec3 color) {
+  vec4 cellF = floor(coord);
+  vec4 local = coord - cellF;
+  ivec4 cell = ivec4(cellF);
+  float minD = 3.0e38;
+  ivec4 target = ivec4(0);
+  for (int u = -1; u <= 1; u++) {
+    for (int k = -1; k <= 1; k++) {
+      for (int j = -1; j <= 1; j++) {
+        for (int i = -1; i <= 1; i++) {
+          ivec4 off = ivec4(i, j, k, u);
+          vec4 pt = vec4(off) + hash_int4_to_vec4(cell + off) * randomness;
+          float d = distance(pt, local);
+          if (d < minD) { target = off; minD = d; }
+        }
+      }
+    }
+  }
+  dist = minD;
+  color = hash_int4_to_vec4(cell + target).xyz;
+}
+// 分形沃罗诺伊 4D 的 Color 输出（节点未勾选 Normalize：各倍频程颜色按振幅相加，不除 max_amplitude）
+vec3 fractal_voronoi_color_4d(vec3 coord, float w, float scale, float detail, float roughness, float lacunarity, float randomness) {
+  vec4 c = vec4(coord * scale, w * scale);
+  float amplitude = 1.0;
+  float sc = 1.0;
+  vec3 colorSum = vec3(0.0);
+  int octaves = int(ceil(detail));
+  for (int i = 0; i <= octaves; i++) {
+    float od; vec3 oc;
+    voronoi_f1_4d(c * sc, randomness, od, oc);
+    if (detail == 0.0 || roughness == 0.0) { colorSum = oc; break; }
+    else if (float(i) <= detail) {
+      colorSum += oc * amplitude;
+      sc *= lacunarity;
+      amplitude *= roughness;
+    }
+    else {
+      float remainder = detail - floor(detail);
+      if (remainder != 0.0) colorSum = mix(colorSum, colorSum + oc * amplitude, remainder);
+    }
+  }
+  return colorSum;
+}
+// ---- 迷幻纹理（Magic Texture，Blender svm_magic / gpu_shader_material_magic）----
+vec3 magic_texture(vec3 p, float scale, float distortion, int depth) {
+  vec3 q = p * scale;
+  float x = sin((q.x + q.y + q.z) * 5.0);
+  float y = cos((-q.x + q.y - q.z) * 5.0);
+  float z = -cos((-q.x - q.y + q.z) * 5.0);
+  if (depth > 0) {
+    x *= distortion; y *= distortion; z *= distortion;
+    y = -cos(x - y + z); y *= distortion;
+    if (depth > 1) {
+      x = cos(x - y - z); x *= distortion;
+      if (depth > 2) {
+        z = sin(-x - y - z); z *= distortion;
+        if (depth > 3) {
+          x = -cos(-x + y - z); x *= distortion;
+          if (depth > 4) {
+            y = -sin(-x + y + z); y *= distortion;
+            if (depth > 5) {
+              y = -cos(-x + y + z); y *= distortion;
+              if (depth > 6) {
+                x = cos(x + y + z); x *= distortion;
+                if (depth > 7) {
+                  z = sin(x + y - z); z *= distortion;
+                  if (depth > 8) {
+                    x = -cos(-x - y + z); x *= distortion;
+                    if (depth > 9) { y = -sin(x - y + z); y *= distortion; }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+  if (distortion != 0.0) { float d2 = distortion * 2.0; x /= d2; y /= d2; z /= d2; }
+  return vec3(0.5 - x, 0.5 - y, 0.5 - z);
+}
+// 色相/饱和度/明度节点（Hue 0.5、Value 1.0 即不变）：饱和度倍率，clamp 到 1
+vec3 hsv_saturation(vec3 c, float sat) {
+  float mx = max(c.r, max(c.g, c.b));
+  float mn = min(c.r, min(c.g, c.b));
+  float d = mx - mn;
+  float h = 0.0;
+  if (d > 0.0) {
+    if (mx == c.r) h = (c.g - c.b) / d;
+    else if (mx == c.g) h = 2.0 + (c.b - c.r) / d;
+    else h = 4.0 + (c.r - c.g) / d;
+    h = fract(h / 6.0);
+  }
+  float s = (mx > 0.0) ? clamp((d / mx) * sat, 0.0, 1.0) : 0.0;
+  float f = h * 6.0;
+  float i = floor(f);
+  float fr = f - i;
+  float p = mx * (1.0 - s), q = mx * (1.0 - s * fr), t = mx * (1.0 - s * (1.0 - fr));
+  if (i < 1.0) return vec3(mx, t, p);
+  if (i < 2.0) return vec3(q, mx, p);
+  if (i < 3.0) return vec3(p, mx, t);
+  if (i < 4.0) return vec3(p, q, mx);
+  if (i < 5.0) return vec3(t, p, mx);
+  return vec3(mx, p, q);
+}
+// 粗糙金属对均匀环境的镜面反射（Karis 的 EnvBRDF 近似），用于 Roughness 0.5 的金属底色
+vec3 env_brdf_approx(vec3 f0, float roughness, float ndv) {
+  const vec4 c0 = vec4(-1.0, -0.0275, -0.572, 0.022);
+  const vec4 c1 = vec4(1.0, 0.0425, 1.04, -0.04);
+  vec4 r = roughness * c0 + c1;
+  float a004 = min(r.x * r.x, exp2(-9.28 * ndv)) * r.x + r.y;
+  vec2 ab = vec2(-1.04, 1.04) * a004 + r.zw;
+  return f0 * ab.x + ab.y;
+}
 `;
 
   // ------------------------------------------------------------------
@@ -309,15 +481,77 @@ void main() {
 }
 `;
 
-  function materialFrag(key) {
-    const E = EFFECTS[key];
+  // 形状：卡面 / 边框（物体局部坐标：p.y 除以物体 Y 缩放，圆角才是正圆）
+  function shapeCode(E) {
+    const oy = E.objectYScale;
+    const fh = [E.faceHalf[0], E.faceHalf[1] / oy];
+    const uv = `vec2 uv = ${glv([E.uvRect[0], E.uvRect[2]])} + (pl + ${glv(fh)}) / ${glv([2 * fh[0], 2 * fh[1]])} * ${glv([E.uvRect[1], E.uvRect[3]])};`;
+    if (E.frame) {
+      return `
+  vec2 pl = vec2(p.x, p.y / ${glf(oy)});
+  float sdFrame = sd_round_rect(pl, ${glv(E.frame.half)}, ${glf(E.frame.radius)});
+  float sdFace = sd_round_rect(pl, ${glv(fh)}, ${glf(E.faceRadius)});
+  float cover = clamp(0.5 - sdFrame / uPixel, 0.0, 1.0);
+  float faceCover = clamp(0.5 - sdFace / uPixel, 0.0, 1.0);
+  ${uv}`;
+    }
+    return `
+  vec2 pl = vec2(p.x, p.y / ${glf(oy)});
+  float cover = clamp(0.5 - sd_round_rect(pl, ${glv(fh)}, ${glf(E.faceRadius)}) / uPixel, 0.0, 1.0);
+  float faceCover = 1.0;
+  ${uv}`;
+  }
+
+  const MATERIAL_HEAD = `#version 300 es
+precision highp float;
+precision highp int;
+precision highp sampler2D;
+uniform sampler2D uTexA;
+uniform sampler2D uTexB;
+uniform vec4 uUvA;        // 图片 A 的适配：uv * xy + zw
+uniform vec4 uUvB;
+uniform vec3 uEye;        // 视点（卡片空间：x 右、y 上、z 朝向观众）
+uniform int uOrtho;       // 1 = 正交相机：反射向量取相机方向（处处相同），对应 Blender 的正交取景
+uniform vec3 uViewDir;    // 正交时由表面指向观众的方向（卡片空间）
+uniform float uEmission;  // 发光强度（双卡：原理化 BSDF Emission Strength；玻璃碎片：自发光节点 Strength）
+uniform vec3 uWorld;      // 世界背景辐亮度（金属/清漆反射）
+uniform float uPixel;     // 每输出像素对应的卡片单位（边缘抗锯齿）
+uniform int uTruth;       // 1 = 只输出节点图颜色（不含 BSDF 光照/合成器）；2..7 = 节点探针
+uniform int uMaskMode;    // 0 = 环带驱动换图（双卡默认）；1 = Blender 原版反射遮罩（真值/探针）；2 = 单卡（恒为图片 A）
+in vec2 vPos;
+out vec4 outColor;
+`;
+
+  const MATERIAL_BEGIN = `
+void main() {
+  vec2 p = vPos;
+  vec3 N = vec3(0.0, 0.0, gl_FrontFacing ? 1.0 : -1.0);
+  vec3 V = (uOrtho == 1) ? uViewDir : normalize(uEye - vec3(p, 0.0));
+  vec3 R = reflect(-V, N);
+  vec3 Rw = vec3(R.x, -R.z, R.y); // 卡片空间 → Blender 世界（X 右、Y 背离观众、Z 上）
+  float ndv = clamp(dot(N, V), 0.0, 1.0);
+  float f5 = pow(1.0 - ndv, 5.0);
+`;
+
+  const MATERIAL_END = `
+  outColor = vec4(radiance * cover, cover);
+}
+`;
+
+  // 双卡材质（双面闪卡 / 密集镭射）：镭射环带 + 图片组遮罩
+  function maskBody(E) {
     const L = E.laser;
     const M = E.imageMask;
     const V = L.voronoi;
     const mp = (m, v) => `mapping_point(${v}, ${glv(m.loc)}, ${glv(m.rot)}, ${glv(m.scale)})`;
     const coord = L.coord === "generated"
       ? `vec3 gen = vec3((p.x + ${glf(E.quadHalf[0])}) / ${glf(2 * E.quadHalf[0])}, (p.y + ${glf(E.quadHalf[1])}) / ${glf(2 * E.quadHalf[1])}, 0.5);` // 平面退化轴的 Generated z 实测为 0.5
-      : `vec3 obj = vec3(p.x, 0.0, p.y / ${glf(OBJECT_Z_SCALE)});`;
+      : `vec3 obj = vec3(p.x, 0.0, p.y / ${glf(E.objectYScale)});`;
+    // 环带驱动换图：遮罩与镭射色带共用同一个相位（颜色渐变.002 的亮度），过渡区间 = 色带首末停之间
+    const stops = L.rampColor.stops;
+    const b0 = stops[0][0];
+    const b1 = stops[stops.length - 1][0];
+    const bandRamps = genRampLinear("ramp_maskA_band", [[b0, [1, 1, 1]], [b1, [0, 0, 0]]]) + genRampLinear("ramp_maskB_band", [[b0, [0, 0, 0]], [b1, [1, 1, 1]]]);
 
     let sparkle = "";
     if (E.sparkle) {
@@ -334,7 +568,6 @@ vec3 sparkle(vec3 Rw, float X, vec3 loc, float scale, float push, float selMin, 
 }
 `;
     }
-
     const sparkCalls = E.sparkle
       ? `  float gate = min(dot(laser, LUMA) * ${glf(E.sparkle.gateGain)}, ${glf(E.sparkle.gateMax)});
   vec3 spA = sparkle(Rw, X, ${glv(E.sparkle.a.loc)}, ${glf(E.sparkle.a.scale)}, ${glf(E.sparkle.a.viewPush)}, ${glf(E.sparkle.a.selectMin)}, ${glf(E.sparkle.a.coreGain)}, ${glf(E.sparkle.a.haloGain)}, gate, laser);
@@ -345,63 +578,21 @@ vec3 sparkle(vec3 Rw, float X, vec3 loc, float scale, float push, float selMin, 
     const finalBlend = L.blend.type === "SCREEN"
       ? `mix(foil, 1.0 - (1.0 - foil) * (1.0 - imageBlend), ${glf(L.blend.fac)})`
       : `mix(foil, imageBlend, ${glf(L.blend.fac)})`;
-
-    // 形状：卡面 / 边框
-    let shape;
-    if (E.frame) {
-      const F = E.frame;
-      shape = `
-  vec2 pl = vec2(p.x, p.y / ${glf(OBJECT_Z_SCALE)});
-  float sdFrame = sd_round_rect(pl, ${glv(F.half)}, ${glf(F.radius)});
-  float sdFace = sd_round_rect(pl, ${glv([E.faceHalf[0], E.faceHalf[1] / OBJECT_Z_SCALE])}, ${glf(E.faceRadius)});
-  float cover = clamp(0.5 - sdFrame / uPixel, 0.0, 1.0);
-  float faceCover = clamp(0.5 - sdFace / uPixel, 0.0, 1.0);
-  vec2 f = (pl + ${glv([E.faceHalf[0], E.faceHalf[1] / OBJECT_Z_SCALE])}) / ${glv([2 * E.faceHalf[0], 2 * E.faceHalf[1] / OBJECT_Z_SCALE])};
-  vec2 uv = ${glv([E.uvRect[0], E.uvRect[2]])} + f * ${glv([E.uvRect[1], E.uvRect[3]])};
-  vec3 base = mix(${glv(F.color)}, shade(p, uv, Rw), faceCover);
-  float emit = faceCover;`;
-    } else {
-      shape = `
-  float cover = clamp(0.5 - sd_round_rect(p, ${glv(E.quadHalf)}, 0.0) / uPixel, 0.0, 1.0);
-  float faceCover = 1.0;
-  vec2 uv = (p + ${glv(E.quadHalf)}) / ${glv([2 * E.quadHalf[0], 2 * E.quadHalf[1]])} * ${glv([E.uvRect[1], E.uvRect[3]])} + ${glv([E.uvRect[0], E.uvRect[2]])};
-  vec3 base = shade(p, uv, Rw);
+    const surface = E.frame
+      ? `  vec3 base = mix(${glv(E.frame.color)}, shade(p, uv, Rw), faceCover);
+  float emit = faceCover;`
+      : `  vec3 base = shade(p, uv, Rw);
   float emit = 1.0;`;
-    }
 
-    return `#version 300 es
-precision highp float;
-precision highp int;
-precision highp sampler2D;
-uniform sampler2D uTexA;
-uniform sampler2D uTexB;
-uniform vec4 uUvA;        // 图片 A 的 cover 适配：uv * xy + zw
-uniform vec4 uUvB;
-uniform vec3 uEye;        // 视点（卡片空间：x 右、y 上、z 朝向观众）
-uniform int uOrtho;       // 1 = 正交相机：反射向量取相机方向（处处相同），对应 Blender 的正交取景
-uniform vec3 uViewDir;    // 正交时由表面指向观众的方向（卡片空间）
-uniform float uEmission;  // 原理化 BSDF Emission Strength
-uniform vec3 uWorld;      // 世界背景辐亮度（金属/清漆反射）
-uniform float uPixel;     // 每输出像素对应的卡片单位（边缘抗锯齿）
-uniform int uTruth;       // 1 = 只输出节点图颜色（不含 BSDF/发光/合成器）；2..7 = 探针：沃罗诺伊距离 / 相位渐变 / 镭射色 / 遮罩 A / 遮罩 B / 前三倍频程距离和
-in vec2 vPos;
-out vec4 outColor;
-${GLSL_COMMON}
+    return `${MATERIAL_HEAD}${GLSL_COMMON}
 ${genRamp("ramp_maskA", M.maskA)}
 ${genRamp("ramp_maskB", M.maskB)}
 ${genRamp("ramp_phase", L.rampPhase)}
 ${genRamp("ramp_laser", L.rampColor)}
+${bandRamps}
 ${sparkle}
 float gVoronoi; float gPhase; vec3 gLaser; float gMaskA; float gMaskB; // 探针输出（uTruth 2..6）
 vec3 shade(vec2 p, vec2 uv, vec3 Rw) {
-  // 图片组：反射 → 映射 → 矢量转浮点(平均) → 颜色渐变 → 遮罩 A/B → 相乘 → 混合 0.5
-  float m = math_average(${mp(M.mapping, "Rw")});
-  float maskA = ramp_maskA(m).r;
-  float maskB = ramp_maskB(m).r;
-  gMaskA = maskA; gMaskB = maskB;
-  vec3 imgA = texture(uTexA, uv * uUvA.xy + uUvA.zw).rgb;
-  vec3 imgB = texture(uTexB, uv * uUvB.xy + uUvB.zw).rgb;
-  vec3 imageBlend = mix(maskA * imgA, maskB * imgB, 0.5);
   // 镭射效果：${L.coord} → 映射 → 沃罗诺伊 3D F1；UV → 映射(Location/Rotation/Scale=反射) → X；相加 → 颜色渐变 ×2
   ${coord}
   float d = fractal_voronoi_f1_3d(${mp(L.mapping, L.coord === "generated" ? "gen" : "obj")}, ${glf(V.scale)}, ${glf(V.detail)}, ${glf(V.roughness)}, ${glf(V.lacunarity)}, ${glf(V.randomness)}, ${V.normalize ? "true" : "false"});
@@ -410,18 +601,22 @@ vec3 shade(vec2 p, vec2 uv, vec3 Rw) {
   float phase = dot(ramp_phase(d + X), LUMA);
   vec3 laser = ramp_laser(phase);
   gVoronoi = d; gPhase = phase; gLaser = laser;
+  // 图片组：遮罩 A/B → 相乘 → 混合 0.5
+  //   uMaskMode 1 = Blender 原版：反射 → 映射 → 矢量转浮点(平均) → 颜色渐变
+  //   uMaskMode 0 = 环带驱动：遮罩取自同一个相位，环带内从 A 过渡到 B —— 分界线与环带同源，永远重合
+  //   uMaskMode 2 = 单卡：恒为图片 A
+  float m = math_average(${mp(M.mapping, "Rw")});
+  float maskA = (uMaskMode == 1) ? ramp_maskA(m).r : ((uMaskMode == 2) ? 1.0 : ramp_maskA_band(phase).r);
+  float maskB = (uMaskMode == 1) ? ramp_maskB(m).r : ((uMaskMode == 2) ? 0.0 : ramp_maskB_band(phase).r);
+  gMaskA = maskA; gMaskB = maskB;
+  vec3 imgA = texture(uTexA, uv * uUvA.xy + uUvA.zw).rgb;
+  vec3 imgB = texture(uTexB, uv * uUvB.xy + uUvB.zw).rgb;
+  vec3 imageBlend = mix(maskA * imgA, maskB * imgB, 0.5);
 ${sparkCalls}  return ${finalBlend};
 }
-void main() {
-  vec2 p = vPos;
-  vec3 N = vec3(0.0, 0.0, gl_FrontFacing ? 1.0 : -1.0);
-  vec3 V = (uOrtho == 1) ? uViewDir : normalize(uEye - vec3(p, 0.0));
-  vec3 R = reflect(-V, N);
-  vec3 Rw = vec3(R.x, -R.z, R.y); // 卡片空间 → Blender 世界（X 右、Y 背离观众、Z 上）
-${shape}
+${MATERIAL_BEGIN}${shapeCode(E)}
+${surface}
   // 原理化 BSDF：Metallic 1 / Roughness 0.05 / Coat + Emission（均匀世界 + 菲涅耳）
-  float ndv = clamp(dot(N, V), 0.0, 1.0);
-  float f5 = pow(1.0 - ndv, 5.0);
   vec3 F = base + (1.0 - base) * f5;
   float Fc = ${glf(E.coat)} * emit * (0.04 + 0.96 * f5);
   vec3 radiance = base * (uEmission * emit) + ((1.0 - Fc) * F + Fc) * uWorld;
@@ -432,9 +627,57 @@ ${shape}
   if (uTruth == 5) radiance = vec3(gMaskA);
   if (uTruth == 6) radiance = vec3(gMaskB);
   if (uTruth == 7) radiance = vec3(gOct3 * gOctNorm);
-  outColor = vec4(radiance * cover, cover);
-}
-`;
+${MATERIAL_END}`;
+  }
+
+  // 单卡材质（玻璃碎片镭射）：金属底色（图片）与自发光（碎片）按混合着色器因子混合
+  function shardsBody(E) {
+    const S = E.shards;
+    const C = S.cell;
+    const B = S.band;
+    const N = S.noise;
+    const G = S.magic;
+    return `${MATERIAL_HEAD}${GLSL_COMMON}
+${genRamp("ramp_cell", C.ramp)}
+${genRamp("ramp_band", B.ramp)}
+float gFactor; vec3 gEmitColor; float gBand; vec3 gCellColor; float gNoise; float gBandRaw; // 探针输出（uTruth 2..7）
+${MATERIAL_BEGIN}${shapeCode(E)}
+  vec3 img = texture(uTexA, uv * uUvA.xy + uUvA.zw).rgb;
+  // 映射.004：反射 → Scale(1, 0, -1) → (Rx, 0, -Rz)；矢量转浮点 = 平均
+  vec3 m4 = mapping_point(Rw, ${glv(B.mapping.loc)}, ${glv(B.mapping.rot)}, ${glv(B.mapping.scale)});
+  float m4avg = math_average(m4);
+  // 迷幻纹理 → 色相/饱和度/明度（饱和度 ×${glf(G.saturation)}）→ 自发光颜色
+  vec3 emitColor = hsv_saturation(magic_texture(m4, ${glf(G.scale)}, ${glf(G.distortion)}, ${G.depth}), ${glf(G.saturation)});
+  // 细噪声：沃罗诺伊 3D F1（Generated，Scale ${glf(N.scale)}，Detail ${glf(N.detail)}，Roughness ${glf(N.roughness)}，Lacunarity ${glf(N.lacunarity)}，随机度 1）
+  vec3 gen = vec3((p.x + ${glf(E.quadHalf[0])}) / ${glf(2 * E.quadHalf[0])}, (p.y + ${glf(E.quadHalf[1])}) / ${glf(2 * E.quadHalf[1])}, 0.5);
+  float noise = fractal_voronoi_f1_3d(gen, ${glf(N.scale)}, ${glf(N.detail)}, ${glf(N.roughness)}, ${glf(N.lacunarity)}, ${glf(N.randomness)}, false);
+  // 视角带：运算(ADD) = 噪声×${glf(N.gain)} + m4avg（ADD 的第三个输入不可用）→ ×${glf(B.mult)} → PINGPONG → 颜色渐变.004
+  float bandRaw = pingpong(${glf(B.mult)} * (${glf(N.gain)} * noise + m4avg), ${glf(B.pingpong)});
+  float band = ramp_band(bandRaw).r;
+  // 玻璃碎片：沃罗诺伊 4D F1（Generated+${glv(C.loc)}，Scale ${glv(C.mapScale)}，W = ${glf(C.wScale)}·m4avg，Scale ${glf(C.scale)}）→ Color → 亮度 → 颜色渐变.003
+  vec3 cellColor = fractal_voronoi_color_4d((gen + ${glv(C.loc)}) * ${glv(C.mapScale)}, ${glf(C.wScale)} * m4avg, ${glf(C.scale)}, ${glf(C.detail)}, ${glf(C.roughness)}, ${glf(C.lacunarity)}, ${glf(C.randomness)});
+  float cell = ramp_cell(dot(cellColor, LUMA)).r;
+  // 混合.004 MULTIPLY → 混合着色器 Factor（颜色转浮点 = 亮度）
+  float f = cell * band;
+  float strength = uEmission * band; // 运算.003：颜色渐变.004 × 10 → 自发光 Strength
+  gFactor = f; gEmitColor = emitColor; gBand = band; gCellColor = cellColor; gNoise = noise; gBandRaw = bandRaw;
+  // 原理化 BSDF：Metallic 1 / Roughness ${glf(E.roughness)} / Coat ${glf(E.coat)}（均匀世界）
+  float Fc = ${glf(E.coat)} * (0.04 + 0.96 * f5);
+  vec3 bsdf = ((1.0 - Fc) * env_brdf_approx(img, ${glf(E.roughness)}, ndv) + Fc) * uWorld;
+  vec3 radiance = mix(bsdf, emitColor * strength, f);
+  if (uTruth == 1) radiance = mix(img, emitColor * strength, f);
+  if (uTruth == 2) radiance = vec3(f);
+  if (uTruth == 3) radiance = emitColor;
+  if (uTruth == 4) radiance = vec3(gBand);
+  if (uTruth == 5) radiance = cellColor * 0.5; // 未归一化的格色 / 距离可超过 1，探针减半输出避免 8 位画布截断
+  if (uTruth == 6) radiance = vec3(noise * 0.5);
+  if (uTruth == 7) radiance = vec3(bandRaw);
+${MATERIAL_END}`;
+  }
+
+  function materialFrag(key) {
+    const E = EFFECTS[key];
+    return E.kind === "shards" ? shardsBody(E) : maskBody(E);
   }
 
   // ------------------------------------------------------------------

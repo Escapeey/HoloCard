@@ -1,0 +1,374 @@
+00:02.281  blend            | Read blend: "C:\Users\d00944037\workspace\HoloCard\玻璃碎片镭射.blend"
+00:02.406  bpy.rna          | WARNING current value '-1' matches no enum in 'ColorManagedInputColorspaceSettings', '(null)', 'name'
+00:02.406  bpy.rna          | WARNING current value '-1' matches no enum in 'ColorManagedInputColorspaceSettings', '(null)', 'name'
+C:\Users\d00944037\workspace\HoloCard\docs\analysis\dump_blend.py:110: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  print(f"\nMATERIAL: {mat.name} use_nodes={mat.use_nodes} blend_method={getattr(mat,'blend_method',None)}")
+C:\Users\d00944037\workspace\HoloCard\docs\analysis\dump_blend.py:111: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  if mat.use_nodes:
+======================================================================
+FILE: C:\Users\d00944037\workspace\HoloCard\玻璃碎片镭射.blend
+SCENE: Scene
+======================================================================
+
+### IMAGES ###
+IMAGE: claude.png.001 size=(1152, 2064) path=//..\assets\贴纸\claude.png source=FILE packed=False colorspace=sRGB
+IMAGE: Render Result size=(0, 0) path= source=VIEWER packed=False colorspace=
+IMAGE: Viewer Node size=(256, 256) path= source=VIEWER packed=False colorspace=
+
+### OBJECTS ###
+
+OBJECT: Camera type=CAMERA location=[7.358891487121582, -6.925790786743164, 4.958309173583984] rotation=[1.1093189716339111, 0.0, 0.8149281740188599] scale=[1.0, 1.0, 1.0]
+  camera: type=PERSP lens=50.0 ortho_scale=7.314285755157471 clip=0.10000000149011612-100.0
+
+OBJECT: Light type=LIGHT location=[4.076245307922363, 1.0054539442062378, 5.903861999511719] rotation=[0.6503279805183411, 0.055217113345861435, 1.8663908243179321] scale=[1.0, 1.0, 1.0]
+  light: type=POINT energy=1000.0 color=[1.0, 1.0, 1.0] size=None
+
+OBJECT: 平面 type=MESH location=[0.0, 0.0, 0.0] rotation=[1.5707963705062866, 0.0, 0.0] scale=[1.0, 1.7999999523162842, 1.0]
+  mesh: 平面 verts=28 dims=[2.0, 3.5999999046325684, 0.0]
+  local bbox: x[-1.0000,1.0000] y[-1.0000,1.0000] z[0.0000,0.0000]
+  uv_layers: ['UV贴图']
+  materials: ['玻璃碎片镭射', None]
+
+### MATERIALS ###
+
+MATERIAL: 玻璃碎片镭射 use_nodes=True blend_method=HASHED
+  NODE TREE: Shader Nodetree (ShaderNodeTree)
+    NODE: 原理化 BSDF type=ShaderNodeBsdfPrincipled label='' mute=False
+      distribution=MULTI_GGX subsurface_method=RANDOM_WALK
+      IN  Base Color (RGBA) <- 图像纹理.002.Color
+      IN  Metallic (VALUE) = 1.0
+      IN  Roughness (VALUE) = 0.5
+      IN  IOR (VALUE) = 1.5
+      IN  Alpha (VALUE) <- 图像纹理.002.Alpha
+      IN  Thin Wall (BOOLEAN) = False
+      IN  Normal (VECTOR) = [0.0, 0.0, 0.0]
+      IN  Weight (VALUE) = 0.0
+      IN  Diffuse Roughness (VALUE) = 0.0
+      IN  Subsurface Weight (VALUE) = 0.0
+      IN  Subsurface Radius (VECTOR) = [1.0, 0.20000000298023224, 0.10000000149011612]
+      IN  Subsurface Scale (VALUE) = 0.004999999888241291
+      IN  Subsurface IOR (VALUE) = 1.399999976158142
+      IN  Subsurface Anisotropy (VALUE) = 0.0
+      IN  Specular IOR Level (VALUE) = 0.5
+      IN  Specular Tint (RGBA) = [1.0, 1.0, 1.0, 1.0]
+      IN  Anisotropic (VALUE) = 0.0
+      IN  Anisotropic Rotation (VALUE) = 0.0
+      IN  Tangent (VECTOR) = [0.0, 0.0, 0.0]
+      IN  Transmission Weight (VALUE) = 0.0
+      IN  Coat Weight (VALUE) = 1.0
+      IN  Coat Roughness (VALUE) = 0.029999999329447746
+      IN  Coat IOR (VALUE) = 1.5
+      IN  Coat Tint (RGBA) = [1.0, 1.0, 1.0, 1.0]
+      IN  Coat Normal (VECTOR) = [0.0, 0.0, 0.0]
+      IN  Sheen Weight (VALUE) = 0.0
+      IN  Sheen Roughness (VALUE) = 0.5
+      IN  Sheen Tint (RGBA) = [1.0, 1.0, 1.0, 1.0]
+      IN  Emission Color (RGBA) = [1.0, 1.0, 1.0, 1.0]
+      IN  Emission Strength (VALUE) = 0.0
+      IN  Thin Film Thickness (VALUE) = 0.0
+      IN  Thin Film IOR (VALUE) = 1.3300000429153442
+      OUT BSDF -> 混合着色器.Shader
+    NODE: 材质输出 type=ShaderNodeOutputMaterial label='' mute=False
+      IN  Surface (SHADER) <- 混合着色器.Shader
+      IN  Volume (SHADER)
+      IN  Displacement (VECTOR) = [0.0, 0.0, 0.0]
+      IN  Thickness (VALUE) = 0.0
+    NODE: 沃罗诺伊纹理 type=ShaderNodeTexVoronoi label='' mute=False
+      voronoi_dimensions=4D feature=F1 distance=EUCLIDEAN
+      IN  Vector (VECTOR) <- 映射.003.Vector
+      IN  W (VALUE) <- 矢量运算.001.Vector
+      IN  Scale (VALUE) = 20.0
+      IN  Detail (VALUE) = 0.10000000149011612
+      IN  Roughness (VALUE) = 0.5
+      IN  Lacunarity (VALUE) = 2.0
+      IN  Smoothness (VALUE) = 1.0
+      IN  Exponent (VALUE) = 0.5
+      IN  Randomness (VALUE) = 1.0
+      OUT Color -> 颜色渐变.003.Factor
+    NODE: 映射.003 type=ShaderNodeMapping label='' mute=False
+      vector_type=POINT
+      IN  Vector (VECTOR) <- 纹理坐标.003.Generated
+      IN  Location (VECTOR) = [0.4399999976158142, 0.0, 0.0]
+      IN  Rotation (VECTOR) = [0.0, 0.0, 0.0]
+      IN  Scale (VECTOR) = [1.0, 0.800000011920929, 1.0]
+      OUT Vector -> 沃罗诺伊纹理.Vector
+    NODE: 纹理坐标.003 type=ShaderNodeTexCoord label='' mute=False
+      object=None from_instancer=False
+      OUT Generated -> 映射.003.Vector
+    NODE: 颜色渐变.003 type=ShaderNodeValToRGB label='' mute=False
+      ramp interpolation=LINEAR hue=NEAR
+      stop pos=0.7381818294525146 color=[0.0, 0.0, 0.0, 1.0]
+      stop pos=1.0 color=[1.0, 1.0, 1.0, 1.0]
+      IN  Factor (VALUE) <- 沃罗诺伊纹理.Color
+      OUT Color -> 混合.004.A
+    NODE: 混合着色器 type=ShaderNodeMixShader label='' mute=False
+      IN  Factor (VALUE) <- 混合.004.Result
+      IN  Shader (SHADER) <- 原理化 BSDF.BSDF
+      IN  Shader (SHADER) <- 自发光.Emission
+      OUT Shader -> 材质输出.Surface
+    NODE: 自发光 type=ShaderNodeEmission label='' mute=False
+      IN  Color (RGBA) <- 色相/饱和度/明度.Color
+      IN  Strength (VALUE) <- 运算.003.Value
+      IN  Weight (VALUE) = 0.0
+      OUT Emission -> 混合着色器.Shader
+    NODE: 图像纹理.002 type=ShaderNodeTexImage label='' mute=False
+      interpolation=Linear
+      projection=FLAT
+      image=claude.png.001 path=//..\assets\贴纸\claude.png colorspace=sRGB
+      IN  Vector (VECTOR) = [0.0, 0.0, 0.0]
+      OUT Color -> 原理化 BSDF.Base Color
+      OUT Alpha -> 原理化 BSDF.Alpha
+    NODE: 沃罗诺伊纹理.001 type=ShaderNodeTexVoronoi label='' mute=False
+      voronoi_dimensions=3D feature=F1 distance=EUCLIDEAN
+      IN  Vector (VECTOR) = [0.0, 0.0, 0.0]
+      IN  W (VALUE) = 0.0
+      IN  Scale (VALUE) = 1000.0
+      IN  Detail (VALUE) = 0.10000000149011612
+      IN  Roughness (VALUE) = 0.5
+      IN  Lacunarity (VALUE) = 2.0
+      IN  Smoothness (VALUE) = 1.0
+      IN  Exponent (VALUE) = 0.5
+      IN  Randomness (VALUE) = 1.0
+      OUT Distance -> 矢量运算.Vector
+    NODE: 矢量运算 type=ShaderNodeVectorMath label='' mute=False
+      operation=SCALE
+      IN  Vector (VECTOR) <- 沃罗诺伊纹理.001.Distance
+      IN  Vector (VECTOR) = [0.0, 0.0, 0.0]
+      IN  Vector (VECTOR) = [0.0, 0.0, 0.0]
+      IN  Scale (VALUE) = -0.20000000298023224
+      OUT Vector -> 运算.Value
+    NODE: 纹理坐标.004 type=ShaderNodeTexCoord label='' mute=False
+      object=None from_instancer=False
+      OUT Reflection -> 映射.004.Vector
+    NODE: 映射.004 type=ShaderNodeMapping label='' mute=False
+      vector_type=POINT
+      IN  Vector (VECTOR) <- 纹理坐标.004.Reflection
+      IN  Location (VECTOR) = [0.0, 0.0, 0.0]
+      IN  Rotation (VECTOR) = [0.0, 0.0, 0.0]
+      IN  Scale (VECTOR) = [1.0, 0.0, -1.0]
+      OUT Vector -> 运算.Value,迷幻纹理.Vector,矢量运算.001.Vector
+    NODE: 运算 type=ShaderNodeMath label='' mute=False
+      operation=ADD
+      IN  Value (VALUE) <- 矢量运算.Vector
+      IN  Value (VALUE) <- 映射.004.Vector
+      IN  Value (VALUE) = 0.5
+      OUT Value -> 运算.001.Value
+    NODE: 运算.001 type=ShaderNodeMath label='' mute=False
+      operation=MULTIPLY
+      IN  Value (VALUE) <- 运算.Value
+      IN  Value (VALUE) = 6.0
+      IN  Value (VALUE) = 0.5
+      OUT Value -> 运算.002.Value
+    NODE: 运算.002 type=ShaderNodeMath label='' mute=False
+      operation=PINGPONG
+      IN  Value (VALUE) <- 运算.001.Value
+      IN  Value (VALUE) = 1.0
+      IN  Value (VALUE) = 0.5
+      OUT Value -> 颜色渐变.004.Factor
+    NODE: 颜色渐变.004 type=ShaderNodeValToRGB label='' mute=False
+      ramp interpolation=LINEAR hue=NEAR
+      stop pos=0.4145454168319702 color=[0.0, 0.0, 0.0, 1.0]
+      stop pos=1.0 color=[1.0, 1.0, 1.0, 1.0]
+      IN  Factor (VALUE) <- 运算.002.Value
+      OUT Color -> 运算.003.Value,混合.004.B
+    NODE: 运算.003 type=ShaderNodeMath label='' mute=False
+      operation=MULTIPLY
+      IN  Value (VALUE) <- 颜色渐变.004.Color
+      IN  Value (VALUE) = 10.0
+C:\Users\d00944037\workspace\HoloCard\docs\analysis\dump_blend.py:120: DeprecationWarning: 'Scene.use_nodes' is expected to be removed in Blender 6.0
+  print(f"use_nodes={sc.use_nodes}")
+C:\Users\d00944037\workspace\HoloCard\docs\analysis\dump_blend.py:122: DeprecationWarning: 'Scene.use_nodes' is expected to be removed in Blender 6.0
+  if sc.use_nodes and comp:
+C:\Users\d00944037\workspace\HoloCard\docs\analysis\dump_blend.py:127: DeprecationWarning: 'World.use_nodes' is expected to be removed in Blender 6.0
+  if w and w.use_nodes:
+      IN  Value (VALUE) = 0.5
+      OUT Value -> 自发光.Strength
+    NODE: 迷幻纹理 type=ShaderNodeTexMagic label='' mute=False
+      IN  Vector (VECTOR) <- 映射.004.Vector
+      IN  Scale (VALUE) = 0.6000000238418579
+      IN  Distortion (VALUE) = 2.0
+      OUT Color -> 色相/饱和度/明度.Color,颜色渐变.005.Factor
+    NODE: 色相/饱和度/明度 type=ShaderNodeHueSaturation label='' mute=False
+      IN  Hue (VALUE) = 0.5
+      IN  Saturation (VALUE) = 2.0
+      IN  Value (VALUE) = 1.0
+      IN  Factor (VALUE) = 1.0
+      IN  Color (RGBA) <- 迷幻纹理.Color
+      OUT Color -> 自发光.Color
+    NODE: 颜色渐变.005 type=ShaderNodeValToRGB label='' mute=False
+      ramp interpolation=LINEAR hue=NEAR
+      stop pos=0.33454543352127075 color=[0.9742057919502258, 1.0, 0.1756071150302887, 1.0]
+      stop pos=0.7090911865234375 color=[0.011550294235348701, 0.03023746982216835, 1.0, 1.0]
+      IN  Factor (VALUE) <- 迷幻纹理.Color
+    NODE: 混合.004 type=ShaderNodeMix label='' mute=False
+      data_type=RGBA
+      blend_type=MULTIPLY
+      clamp_factor=True clamp_result=False
+      IN  Factor (VALUE) = 1.0
+      IN  Factor (VECTOR) = [0.5, 0.5, 0.5]
+      IN  A (VALUE) = 0.0
+      IN  B (VALUE) = 0.0
+      IN  A (VECTOR) = [0.0, 0.0, 0.0]
+      IN  B (VECTOR) = [0.0, 0.0, 0.0]
+      IN  A (RGBA) <- 颜色渐变.003.Color
+      IN  B (RGBA) <- 颜色渐变.004.Color
+      IN  A (ROTATION) = [0.0, 0.0, 0.0]
+      IN  B (ROTATION) = [0.0, 0.0, 0.0]
+      OUT Result -> 混合着色器.Factor
+    NODE: 矢量运算.001 type=ShaderNodeVectorMath label='' mute=False
+      operation=SCALE
+      IN  Vector (VECTOR) <- 映射.004.Vector
+      IN  Vector (VECTOR) = [0.0, 0.0, 0.0]
+      IN  Vector (VECTOR) = [0.0, 0.0, 0.0]
+      IN  Scale (VALUE) = 0.20000000298023224
+      OUT Vector -> 沃罗诺伊纹理.W
+
+### ALL NODE GROUPS ###
+NODE TREE: 合成器节点 (CompositorNodeTree)
+  OUTPUT: 图像 (NodeSocketColor) default=[0.0, 0.0, 0.0, 1.0]
+  INPUT: 图像 (NodeSocketColor) default=[0.0, 0.0, 0.0, 1.0]
+  NODE: 组输出 type=NodeGroupOutput label='' mute=False
+    IN  图像 (RGBA) <- 转接点.Output
+    IN   (CUSTOM)
+  NODE: 渲染层 type=CompositorNodeRLayers label='' mute=False
+    OUT Image -> 眩光.001.Image
+  NODE: 转接点 type=NodeReroute label='' mute=False
+    IN  Input (RGBA) <- 眩光.Image
+    OUT Output -> 组输出.图像,预览器.Image
+  NODE: 预览器 type=CompositorNodeViewer label='' mute=False
+    IN  Image (RGBA) <- 转接点.Output
+  NODE: 眩光 type=CompositorNodeGlare label='' mute=False
+    IN  Image (RGBA) <- 眩光.001.Image
+    IN  Type (MENU) = ['B', 'l', 'o', 'o', 'm']
+    IN  Quality (MENU) = ['M', 'e', 'd', 'i', 'u', 'm']
+    IN  Threshold (VALUE) = 1.0
+    IN  Smoothness (VALUE) = 0.10000000149011612
+    IN  Clamp (BOOLEAN) = False
+    IN  Maximum (VALUE) = 10.0
+    IN  Strength (VALUE) = 1.0
+    IN  Saturation (VALUE) = 1.0
+    IN  Tint (RGBA) = [1.0, 1.0, 1.0, 1.0]
+    IN  Size (VALUE) = 0.5
+    IN  Streaks (INT) = 4
+    IN  Streaks Angle (VALUE) = 0.0
+    IN  Iterations (INT) = 3
+    IN  Fade (VALUE) = 0.8999999761581421
+    IN  Color Modulation (VALUE) = 0.25
+    IN  Diagonal (BOOLEAN) = True
+    IN  Sun Position (VECTOR) = [0.5, 0.5]
+    IN  Jitter (VALUE) = 0.0
+    IN  Kernel Data Type (MENU) = ['F', 'l', 'o', 'a', 't']
+    IN  Kernel (VALUE) = 0.0
+    IN  Kernel (RGBA) = [0.800000011920929, 0.800000011920929, 0.800000011920929, 1.0]
+    OUT Image -> 转接点.Input
+  NODE: 眩光.001 type=CompositorNodeGlare label='' mute=False
+    IN  Image (RGBA) <- 渲染层.Image
+    IN  Type (MENU) = ['S', 'i', 'm', 'p', 'l', 'e', ' ', 'S', 't', 'a', 'r']
+    IN  Quality (MENU) = ['M', 'e', 'd', 'i', 'u', 'm']
+    IN  Threshold (VALUE) = 1.0
+    IN  Smoothness (VALUE) = 0.10000000149011612
+    IN  Clamp (BOOLEAN) = False
+    IN  Maximum (VALUE) = 10.0
+    IN  Strength (VALUE) = 1.0
+    IN  Saturation (VALUE) = 1.0
+    IN  Tint (RGBA) = [1.0, 1.0, 1.0, 1.0]
+    IN  Size (VALUE) = 0.5
+    IN  Streaks (INT) = 4
+    IN  Streaks Angle (VALUE) = 0.0
+    IN  Iterations (INT) = 2
+    IN  Fade (VALUE) = 0.8999999761581421
+    IN  Color Modulation (VALUE) = 0.25
+    IN  Diagonal (BOOLEAN) = True
+    IN  Sun Position (VECTOR) = [0.5, 0.5]
+    IN  Jitter (VALUE) = 0.0
+    IN  Kernel Data Type (MENU) = ['F', 'l', 'o', 'a', 't']
+    IN  Kernel (VALUE) = 0.0
+    IN  Kernel (RGBA) = [0.800000011920929, 0.800000011920929, 0.800000011920929, 1.0]
+    OUT Image -> 眩光.Image
+
+### COMPOSITOR ###
+use_nodes=True
+  NODE TREE: 合成器节点 (CompositorNodeTree)
+    OUTPUT: 图像 (NodeSocketColor) default=[0.0, 0.0, 0.0, 1.0]
+    INPUT: 图像 (NodeSocketColor) default=[0.0, 0.0, 0.0, 1.0]
+    NODE: 组输出 type=NodeGroupOutput label='' mute=False
+      IN  图像 (RGBA) <- 转接点.Output
+      IN   (CUSTOM)
+    NODE: 渲染层 type=CompositorNodeRLayers label='' mute=False
+      OUT Image -> 眩光.001.Image
+    NODE: 转接点 type=NodeReroute label='' mute=False
+      IN  Input (RGBA) <- 眩光.Image
+      OUT Output -> 组输出.图像,预览器.Image
+    NODE: 预览器 type=CompositorNodeViewer label='' mute=False
+      IN  Image (RGBA) <- 转接点.Output
+    NODE: 眩光 type=CompositorNodeGlare label='' mute=False
+      IN  Image (RGBA) <- 眩光.001.Image
+      IN  Type (MENU) = ['B', 'l', 'o', 'o', 'm']
+      IN  Quality (MENU) = ['M', 'e', 'd', 'i', 'u', 'm']
+      IN  Threshold (VALUE) = 1.0
+      IN  Smoothness (VALUE) = 0.10000000149011612
+      IN  Clamp (BOOLEAN) = False
+      IN  Maximum (VALUE) = 10.0
+      IN  Strength (VALUE) = 1.0
+      IN  Saturation (VALUE) = 1.0
+      IN  Tint (RGBA) = [1.0, 1.0, 1.0, 1.0]
+      IN  Size (VALUE) = 0.5
+      IN  Streaks (INT) = 4
+      IN  Streaks Angle (VALUE) = 0.0
+      IN  Iterations (INT) = 3
+      IN  Fade (VALUE) = 0.8999999761581421
+      IN  Color Modulation (VALUE) = 0.25
+      IN  Diagonal (BOOLEAN) = True
+      IN  Sun Position (VECTOR) = [0.5, 0.5]
+      IN  Jitter (VALUE) = 0.0
+      IN  Kernel Data Type (MENU) = ['F', 'l', 'o', 'a', 't']
+      IN  Kernel (VALUE) = 0.0
+      IN  Kernel (RGBA) = [0.800000011920929, 0.800000011920929, 0.800000011920929, 1.0]
+      OUT Image -> 转接点.Input
+    NODE: 眩光.001 type=CompositorNodeGlare label='' mute=False
+      IN  Image (RGBA) <- 渲染层.Image
+      IN  Type (MENU) = ['S', 'i', 'm', 'p', 'l', 'e', ' ', 'S', 't', 'a', 'r']
+      IN  Quality (MENU) = ['M', 'e', 'd', 'i', 'u', 'm']
+      IN  Threshold (VALUE) = 1.0
+      IN  Smoothness (VALUE) = 0.10000000149011612
+      IN  Clamp (BOOLEAN) = False
+      IN  Maximum (VALUE) = 10.0
+      IN  Strength (VALUE) = 1.0
+      IN  Saturation (VALUE) = 1.0
+      IN  Tint (RGBA) = [1.0, 1.0, 1.0, 1.0]
+      IN  Size (VALUE) = 0.5
+      IN  Streaks (INT) = 4
+      IN  Streaks Angle (VALUE) = 0.0
+      IN  Iterations (INT) = 2
+      IN  Fade (VALUE) = 0.8999999761581421
+      IN  Color Modulation (VALUE) = 0.25
+      IN  Diagonal (BOOLEAN) = True
+      IN  Sun Position (VECTOR) = [0.5, 0.5]
+      IN  Jitter (VALUE) = 0.0
+      IN  Kernel Data Type (MENU) = ['F', 'l', 'o', 'a', 't']
+      IN  Kernel (VALUE) = 0.0
+      IN  Kernel (RGBA) = [0.800000011920929, 0.800000011920929, 0.800000011920929, 1.0]
+      OUT Image -> 眩光.Image
+
+### WORLD ###
+  NODE TREE: Shader Nodetree (ShaderNodeTree)
+    NODE: World Output type=ShaderNodeOutputWorld label='' mute=False
+      IN  Surface (SHADER) <- Background.Background
+      IN  Volume (SHADER)
+    NODE: Background type=ShaderNodeBackground label='' mute=False
+      IN  Color (RGBA) = [0.05087608844041824, 0.05087608844041824, 0.05087608844041824, 1.0]
+      IN  Strength (VALUE) = 1.0
+      IN  Weight (VALUE) = 0.0
+      OUT Background -> World Output.Surface
+
+### RENDER SETTINGS ###
+engine=BLENDER_EEVEE res=1920x1080 pct=100 film_transparent=False
+view_transform=AgX look=None exposure=0.0 gamma=1.0
+eevee.taa_render_samples=64
+eevee.use_raytracing=False
+cycles.samples=4096 device=CPU
+
+DONE
+Blender 5.2.3 LTS (hash e13b728c6880 built 2026-10-22 01:37:16)
+
+Blender quit

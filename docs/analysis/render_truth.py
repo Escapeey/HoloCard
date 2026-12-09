@@ -34,25 +34,43 @@ if world and world.node_tree:
         bg.inputs[0].default_value = (0.0, 0.0, 0.0, 1.0)
 
 patched = []
-for mat in bpy.data.materials:
-    nt = mat.node_tree
-    if not nt:
-        continue
-    out = next((n for n in nt.nodes if n.type == 'OUTPUT_MATERIAL'), None)
-    bsdf = next((n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'), None)
-    if not out or not bsdf:
-        continue
+
+
+def emission_from_base(nt, bsdf, tag):
+    """把原理化 BSDF 换成纯发光：Base Color 的来源原样接过来，Strength = 1"""
     em = nt.nodes.new('ShaderNodeEmission')
     em.inputs['Strength'].default_value = 1.0
     if bsdf.inputs['Base Color'].is_linked:
         src = bsdf.inputs['Base Color'].links[0].from_socket
         nt.links.new(src, em.inputs['Color'])
-        patched.append(f"{mat.name} <- {src.node.name}.{src.name}")
+        patched.append(f"{tag} <- {src.node.name}.{src.name}")
     else:
         # 边框材质：Base Color 是常数（金色），同样换成纯发光
         em.inputs['Color'].default_value = bsdf.inputs['Base Color'].default_value
-        patched.append(f"{mat.name} <- constant Base Color")
-    nt.links.new(em.outputs['Emission'], out.inputs['Surface'])
+        patched.append(f"{tag} <- constant Base Color")
+    return em
+
+
+for mat in bpy.data.materials:
+    nt = mat.node_tree
+    if not nt:
+        continue
+    out = next((n for n in nt.nodes if n.type == 'OUTPUT_MATERIAL'), None)
+    if not out or not out.inputs['Surface'].is_linked:
+        continue
+    surf = out.inputs['Surface'].links[0].from_node
+    if surf.type == 'BSDF_PRINCIPLED':
+        em = emission_from_base(nt, surf, mat.name)
+        nt.links.new(em.outputs['Emission'], out.inputs['Surface'])
+    elif surf.type == 'MIX_SHADER':
+        # 混合着色器（玻璃碎片）：其中的原理化 BSDF 换成纯发光，自发光节点原样保留
+        for inp in surf.inputs:
+            if inp.type != 'SHADER' or not inp.is_linked:
+                continue
+            node = inp.links[0].from_node
+            if node.type == 'BSDF_PRINCIPLED':
+                em = emission_from_base(nt, node, f"{mat.name}/{node.name}")
+                nt.links.new(em.outputs['Emission'], inp)
 print("PATCHED", patched)
 
 out = bpy.path.abspath("//docs/analysis/")

@@ -25,27 +25,31 @@
       <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
       <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
     </button>
-    <span class="badge" id="versionBadge">v0.0.1</span>
+    <span class="badge" id="versionBadge">v0.1.0</span>
   </div>
 </header>
 
 <main class="layout">
   <aside class="controls">
+    <div class="seg mode-switch" id="modeToggle" role="tablist" aria-label="效果大类">
+      <button type="button" class="seg-btn active" data-mode="dual">双卡切换</button>
+      <button type="button" class="seg-btn" data-mode="single">单卡镭射</button>
+    </div>
     <section class="panel">
       <h2>① 图片来源</h2>
-      <p class="hint">点击内置素材一键载入「图片 A + 图片 B」（B 取下一张），或分别为两个槽位上传本地图片 / 选择内置素材。</p>
+      <p class="hint" id="sourceHint">点击内置素材一键载入「图片 A + 图片 B」（B 取下一张），或分别为两个槽位上传本地图片 / 选择内置素材。</p>
       <div class="preset-grid" id="presetGrid"></div>
 
-      <div class="slots">
+      <div class="slots" id="slots">
         <div class="slot">
-          <div class="slot-head"><strong>图片 A</strong><span class="slot-name" id="aName">（未设置）</span></div>
+          <div class="slot-head"><strong id="aTitle">图片 A</strong><span class="slot-name" id="aName">（未设置）</span></div>
           <div class="slot-prev"><img id="aPreview" hidden alt="图片 A 预览"></div>
           <div class="row">
             <label class="btn upload">上传<input type="file" id="aFile" accept="image/*" hidden></label>
             <select id="aPreset" aria-label="图片 A 内置素材"></select>
           </div>
         </div>
-        <div class="slot">
+        <div class="slot" id="slotB">
           <div class="slot-head"><strong>图片 B</strong><span class="slot-name" id="bName">（未设置 = 同图片 A）</span></div>
           <div class="slot-prev"><img id="bPreview" hidden alt="图片 B 预览"></div>
           <div class="row">
@@ -62,8 +66,9 @@
       <div class="field">
         <label for="effect">镭射效果</label>
         <select id="effect">
-          <option value="twin">双面闪卡（双面闪卡.blend）</option>
-          <option value="dense">密集镭射（密集镭射.blend）</option>
+          <option value="twin" data-modes="dual single">双面闪卡（双面闪卡.blend）</option>
+          <option value="dense" data-modes="dual single">密集镭射（密集镭射.blend）</option>
+          <option value="glass" data-modes="single">玻璃碎片镭射（玻璃碎片镭射.blend）</option>
         </select>
         <div class="hint" id="effectInfo">—</div>
       </div>
@@ -96,7 +101,7 @@
       <div class="field">
         <label for="emission">发光强度 <output id="emissionVal">4.5</output></label>
         <input type="range" id="emission" min="0" max="8" step="0.1" value="4.5">
-        <div class="hint">对应 Blender 原理化 BSDF 的 Emission Strength（默认取 .blend 原值）。</div>
+        <div class="hint" id="emissionHint">对应 Blender 原理化 BSDF 的 Emission Strength（默认取 .blend 原值）。</div>
       </div>
       <div class="field">
         <label for="glare">辉光强度 <output id="glareVal">1.00</output></label>
@@ -142,7 +147,7 @@
 </main>
 
 <footer class="foot">
-  <span>HoloCard <span id="footerVersion">v0.0.1</span></span>
+  <span>HoloCard <span id="footerVersion">v0.1.0</span></span>
   <span class="hint">开发者:d00944037</span>
 </footer>
 

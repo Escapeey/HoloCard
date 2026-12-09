@@ -390,3 +390,7 @@ select:focus-visible { outline: none; box-shadow: var(--neu-pressed-sm), 0 0 0 3
 .slot .row .btn.upload { width: auto; flex: 0 0 auto; padding: 7px 10px; }
 .slot .row .btn.ghost { flex: 0 0 auto; padding: 7px 10px; }
 .slot .row select { flex: 1 1 0; min-width: 0; padding: 7px 26px 7px 8px; font-size: 12px; }
+/* 效果大类切换（双卡 / 单卡）：占满左栏 */
+.mode-switch { display: flex; width: 100%; flex: 0 0 auto; }
+.mode-switch .seg-btn { flex: 1 1 0; padding: 8px 10px; }
+.slots.single { grid-template-columns: 1fr; }

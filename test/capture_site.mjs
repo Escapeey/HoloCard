@@ -145,6 +145,25 @@ await sleep(400);
 s = JSON.parse(await state());
 check("切回 2D 预览", s.view === "2d" && s.effect === "twin");
 
+// ---------- 5) 单卡工作区：玻璃碎片 ----------
+await c.eval(`document.querySelector("#modeToggle [data-mode=single]").click()`);
+await sleep(500);
+check("单卡：槽位 B 隐藏、玻璃碎片可选", await c.eval(`document.getElementById("slotB").hidden && !document.querySelector("#effect option[value=glass]").hidden && document.getElementById("aTitle").textContent === "图片"`));
+await c.eval(`(() => { const e = document.getElementById("effect"); e.value = "glass"; e.dispatchEvent(new Event("change", { bubbles: true })); })()`);
+await sleep(500);
+s = JSON.parse(await state());
+check("单卡 + 玻璃碎片：发光默认 10", s.effect === "glass" && +s.emission === 10 && s.statEffect.includes("玻璃碎片镭射"), JSON.stringify({ effect: s.effect, emission: s.emission }));
+await shot("site_2d_single_glass_light.png");
+await c.eval(`document.querySelector('#viewToggle .seg-btn[data-view="3d"]').click()`);
+await c.until(`!!(HoloApp.viewer && HoloApp.viewer.canvas.width > 100)`, 30000);
+await sleep(700);
+await shot("site_3d_single_glass_light.png");
+await c.eval(`document.querySelector('#viewToggle .seg-btn[data-view="2d"]').click()`);
+await sleep(300);
+await c.eval(`(() => { const e = document.getElementById("effect"); e.value = "twin"; e.dispatchEvent(new Event("change", { bubbles: true })); })()`);
+await sleep(400);
+await shot("site_2d_single_twin_light.png");
+
 const errs = c.errors();
 check("no page errors", errs.length === 0, errs.slice(0, 3).join(" | "));
 c.close();

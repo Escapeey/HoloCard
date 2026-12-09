@@ -27,6 +27,15 @@ const CASES = [
     { mode: 5, socket: "颜色渐变.001.Color", max: 0.008 },
     { mode: 6, socket: "颜色渐变.Color", max: 0.008 },
   ] },
+  // 玻璃碎片：探针 2 = 混合着色器因子 f，3 = 自发光颜色，4 = 视角带（= 运算.003 / 10），5 = 碎片格色，6 = 细噪声距离，7 = PINGPONG
+  { key: "glass", blend: "玻璃碎片镭射", effect: "glass", pageMode: "single", probes: [
+    { mode: 5, socket: "沃罗诺伊纹理.Color", scale: 0.5, max: 0.01 }, // 探针输出减半（未归一化值可 >1）
+    { mode: 6, socket: "沃罗诺伊纹理.001.Distance", scale: 0.5, max: 0.01 },
+    { mode: 7, socket: "运算.002.Value", max: 0.01 },
+    { mode: 2, socket: "混合.004.Result", max: 0.02 },
+    { mode: 4, socket: "运算.003.Value", scale: 0.1, max: 0.01 },
+    { mode: 3, socket: "色相/饱和度/明度.Color", max: 0.012 }, // GPU 的 sin/cos 精度约 1e-3
+  ] },
   { key: "dense", blend: "密集镭射", effect: "dense", probes: [
     { mode: 7, row: { file: "probe_密集镭射_row.json", detail: 2, norm: 6.5 * SQRT3 / 2 }, max: 0.004 },
     { mode: 2, socket: "沃罗诺伊纹理.Distance", max: 0.09, mean: 0.02 },
@@ -49,10 +58,10 @@ await c.send("Log.enable");
 await c.send("Network.enable");
 await c.send("Network.setCacheDisabled", { cacheDisabled: true });
 
-async function readWeb(effect, mode, pts) {
-  await c.send("Page.navigate", { url: SITE + `?preset=Claude&b=DeepSeek&effect=${effect}&fix=1&w=1080&h=1920&scale=${FRONT_SCALE}&dist=10&ortho=1&probe=${mode}` });
+async function readWeb(effect, mode, pts, pageMode) {
+  await c.send("Page.navigate", { url: SITE + `?preset=Claude&b=DeepSeek&mode=${pageMode || "dual"}&effect=${effect}&fix=1&w=1080&h=1920&scale=${FRONT_SCALE}&dist=10&ortho=1&probe=${mode}` });
   await c.waitEvent("Page.loadEventFired");
-  await c.until(`!!(window.HoloApp && HoloApp.state.a && HoloApp.state.b && HoloApp.renderer && HoloApp.renderer.hasImages())`, 60000);
+  await c.until(`!!(window.HoloApp && HoloApp.state.a && (HoloApp.state.mode === "single" || HoloApp.state.b) && HoloApp.renderer && HoloApp.renderer.hasImages())`, 60000);
   await sleep(150);
   return JSON.parse(await c.eval(`(() => {
     HoloApp.generate();
@@ -97,7 +106,8 @@ for (const cs of CASES) {
       }
       label = pr.socket;
     }
-    const web = await readWeb(cs.effect, pr.mode, pts);
+    if (pr.scale) bl = bl.map((v) => v.map((x) => x * pr.scale));
+    const web = await readWeb(cs.effect, pr.mode, pts, cs.pageMode);
     const r = report(label, web, bl, pts);
     console.log(`${cs.blend} 探针${pr.mode} ${label}: n=${pts.length * 3} mean|Δ|=${r.mean.toFixed(5)} max=${r.max.toFixed(5)}`);
     check(`${cs.blend} 探针${pr.mode} ${label} max<=${pr.max}` + (pr.mean ? ` mean<=${pr.mean}` : ""), r.max <= pr.max && (pr.mean == null || r.mean <= pr.mean), r.max > pr.max || (pr.mean != null && r.mean > pr.mean) ? r.worst : "");

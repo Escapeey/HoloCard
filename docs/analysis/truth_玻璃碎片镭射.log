@@ -1,0 +1,10 @@
+00:02.188  blend            | Read blend: "C:\Users\d00944037\workspace\HoloCard\玻璃碎片镭射.blend"
+00:20.422  render           | Saved: 'C:\Users\d00944037\workspace\HoloCard\docs\analysis\truth_玻璃碎片镭射.png'
+00:24.297  render           | Saved: 'C:\Users\d00944037\workspace\HoloCard\docs\analysis\truth_玻璃碎片镭射_front.png'
+PATCHED ['玻璃碎片镭射/原理化 BSDF <- 图像纹理.002.Color']
+WROTE C:\Users\d00944037\workspace\HoloCard\docs/analysis/truth_玻璃碎片镭射.png
+WROTE C:\Users\d00944037\workspace\HoloCard\docs/analysis/truth_玻璃碎片镭射_front.png
+DONE
+Blender 5.2.3 LTS (hash e13b728c6880 built 2026-10-22 01:37:16)
+
+Blender quit

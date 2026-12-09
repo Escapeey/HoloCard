@@ -37,7 +37,7 @@
       }
       this.aniso = gl.getExtension("EXT_texture_filter_anisotropic");
       this.effect = null;
-      this.params = { emissionScale: 1, glareScale: 1, exposure: 0, background: "dark", fit: "stretch" };
+      this.params = { emissionScale: 1, glareScale: 1, exposure: 0, background: "dark", fit: "stretch", maskMode: 0 };
       this.programs = { material: {}, star: {} };
       this.images = { a: null, b: null };
       this.textures = { a: null, b: null };
@@ -279,6 +279,9 @@
       prog.v3("uWorld", core.WORLD, core.WORLD, core.WORLD);
       prog.f1("uPixel", view.pixel || 0.002);
       prog.i1("uTruth", view.truth ? 1 : view.probe || 0);
+      // 真值/探针一律用 Blender 原版反射遮罩；正常渲染按大类：双卡 = 环带驱动（0），单卡 = 恒为图片 A（2）
+      // 遮罩模式：显式指定（自动化）优先；真值/探针在双卡下用 Blender 原版反射遮罩（1）、单卡下恒为 A（2）；正常渲染按大类（双卡 0 / 单卡 2）
+      prog.i1("uMaskMode", view.maskMode != null ? view.maskMode : (view.truth || view.probe ? (this.params.maskMode === 2 ? 2 : 1) : this.params.maskMode || 0));
       prog.tex("uTexA", this.textures.a);
       prog.tex("uTexB", this.textures.b || this.textures.a);
       prog.v4("uUvA", this.uvFit.a[0], this.uvFit.a[1], this.uvFit.a[2], this.uvFit.a[3]);

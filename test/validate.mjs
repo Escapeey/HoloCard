@@ -19,10 +19,11 @@ function numbersIn(file) {
   const txt = fs.readFileSync(path.join(ROOT, "docs", "analysis", file), "utf8");
   return (txt.match(/-?\d+(?:\.\d+)?(?:e-?\d+)?/g) || []).map(Number);
 }
-const dumps = { twin: numbersIn("dump_双面闪卡.txt"), dense: numbersIn("dump_密集镭射.txt") };
+const dumps = { twin: numbersIn("dump_双面闪卡.txt"), dense: numbersIn("dump_密集镭射.txt"), glass: numbersIn("dump_玻璃碎片镭射.txt") };
 const near = (list, v) => list.some((n) => Math.abs(n - v) <= 1e-6 * Math.max(1, Math.abs(v)));
 // 只查节点图/合成器参数；卡片几何与 UV 来自 render_*.log 的网格顶点（不在 dump 里），另行断言
-const GEOM_KEYS = new Set(["quadHalf", "faceHalf", "faceRadius", "frame", "uvRect"]);
+// depth（迷幻纹理层数）dump 不打印，由探针实测为 3；objectYScale 来自物体缩放
+const GEOM_KEYS = new Set(["quadHalf", "faceHalf", "faceRadius", "frame", "uvRect", "depth", "objectYScale"]);
 function collect(effect) {
   const out = [];
   const walk = (o, key) => {
@@ -34,13 +35,14 @@ function collect(effect) {
   walk(effect, "");
   return out;
 }
-for (const key of ["twin", "dense"]) {
+for (const key of ["twin", "dense", "glass"]) {
   const E = core.EFFECTS[key];
   const missing = collect(E).filter((v) => !near(dumps[key], v));
   check(`${E.blend} 参数全部能在 dump 中找到`, missing.length === 0, missing.length ? "缺失: " + missing.slice(0, 8).join(", ") : `${collect(E).length} 个数值`);
 }
 check("密集镭射 Voronoi Normalize=True、双面闪卡=False（dump_voronoi.py 实测）", core.EFFECTS.dense.laser.voronoi.normalize === true && core.EFFECTS.twin.laser.voronoi.normalize === false);
-check("视图变换：双面闪卡 Standard、密集镭射 AgX", core.EFFECTS.twin.viewTransform === "standard" && core.EFFECTS.dense.viewTransform === "agx");
+check("视图变换：双面闪卡 Standard、密集镭射 / 玻璃碎片 AgX", core.EFFECTS.twin.viewTransform === "standard" && core.EFFECTS.dense.viewTransform === "agx" && core.EFFECTS.glass.viewTransform === "agx");
+check("玻璃碎片：自发光 Strength 10、Roughness 0.5、迷幻纹理层数 3（探针实测）", core.EFFECTS.glass.emission === 10 && core.EFFECTS.glass.roughness === 0.5 && core.EFFECTS.glass.shards.magic.depth === 3);
 check("发光强度 4.5 / 2.0", core.EFFECTS.twin.emission === 4.5 && core.EFFECTS.dense.emission === 2.0);
 
 // ---------- 2) Simple Star 冲激响应 ----------
@@ -78,6 +80,9 @@ for (const key of ["twin", "dense"]) {
   check(`${key} 颜色渐变 → 浮点用亮度（RGB to BW）`, /dot\(ramp_phase\(d \+ X\), LUMA\)/.test(src));
   check(`${key} 矢量 → 浮点用平均`, /math_average\(mapping_point\(Rw/.test(src));
 }
+check("环带驱动换图：遮罩与镭射色带共用相位（uMaskMode 0/1/2）", ["twin", "dense"].every((k) => { const s = core.materialFrag(k); return s.includes("uniform int uMaskMode") && s.includes("ramp_maskA_band(phase).r") && s.includes("(uMaskMode == 1) ? ramp_maskA(m).r") && s.includes("(uMaskMode == 2) ? 1.0"); }));
+check("玻璃碎片：4D 沃罗诺伊 + 迷幻纹理 + 饱和度×2 + 粗糙金属 EnvBRDF + 混合着色器", ["voronoi_f1_4d", "fractal_voronoi_color_4d", "magic_texture", "hsv_saturation", "env_brdf_approx", "ramp_cell", "ramp_band", "mix(bsdf, emitColor * strength, f)"].every((t) => core.materialFrag("glass").includes(t)));
+check("玻璃碎片：细噪声沃罗诺伊未归一化（Normalize=False）", core.materialFrag("glass").includes("fractal_voronoi_f1_3d(gen, 1000.00000, 0.100000000, 0.500000000, 2.00000000, 1.00000000, false)"));
 check("双面闪卡：高光闪点 + SCREEN 0.5 + 金色边框", /vec3 sparkle\(/.test(core.materialFrag("twin")) && /1\.0 - \(1\.0 - foil\) \* \(1\.0 - imageBlend\)/.test(core.materialFrag("twin")) && /0\.800022960/.test(core.materialFrag("twin")));
 check("密集镭射：Generated 坐标（退化轴 z=0.5）+ MIX 0.5", /vec3 gen = vec3\([^;]*, 0\.5\);/.test(core.materialFrag("dense")) && /return mix\(foil, imageBlend, 0\.500000000\)/.test(core.materialFrag("dense")));
 // 卡片几何（来自 render_双面闪卡.log 的网格顶点 / UV）
