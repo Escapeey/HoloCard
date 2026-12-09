@@ -31,7 +31,7 @@
 | 序 | 类型 | 短哈希 | 完整哈希 | 说明 |
 |---|---|---|---|---|
 | H1 | code | `66763e0` | `66763e0ac8c9ffa4cdc40416d58422b1a5b95380` | feat: v0.2.0 全息模型流水线（四张图 → card.glb + layers + model.json）与第三大类页签 |
-| H2 | docs | （H3 回填） | （H3 回填） | docs: v0.2.0 变更文档 + 开发者日志（六回溯点齐全） |
+| H2 | docs | `464263c` | `464263c422449c296e3ac428aa11f77424b77691` | docs: v0.2.0 变更文档 + 开发者日志（六回溯点齐全） |
 
 > 验证结论：`node test/validate.mjs` → ALL PASS（40 项）；`node test/pipeline.test.mjs` → ALL PASS（68 项，含与参考仓库 mega-diancie 的只读对照）；
 > `node test/with-browser.mjs test/smoke.mjs test/capture_truth.mjs test/capture_probes.mjs test/capture_bandflip.mjs test/ui_upload.mjs test/capture_site.mjs test/model_render.mjs` → 全部 ALL PASS（109 项）。
