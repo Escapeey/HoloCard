@@ -1,0 +1,129 @@
+PASS 双面闪卡.blend 参数全部能在 dump 中找到 107 个数值
+PASS 密集镭射.blend 参数全部能在 dump 中找到 79 个数值
+PASS 密集镭射 Voronoi Normalize=True、双面闪卡=False（dump_voronoi.py 实测） 
+PASS 视图变换：双面闪卡 Standard、密集镭射 AgX 
+PASS 发光强度 4.5 / 2.0 
+PASS Simple Star 冲激响应对称（fade 0.9, iterations 2） K=10 asymmetry=2.78e-17
+PASS Simple Star 直流增益≈1（fade 0.9, iterations 2） Σg=0.999768
+PASS Simple Star 截断误差 < 1e-3（fade 0.9, iterations 2） g[K]=1.42e-4
+PASS Simple Star 冲激响应对称（fade 0.9, iterations 3） K=19 asymmetry=0.00e+0
+PASS Simple Star 直流增益≈1（fade 0.9, iterations 3） Σg=0.999414
+PASS Simple Star 截断误差 < 1e-3（fade 0.9, iterations 3） g[K]=1.37e-4
+PASS Simple Star 冲激响应对称（fade 0.9, iterations 4） K=29 asymmetry=0.00e+0
+PASS Simple Star 直流增益≈1（fade 0.9, iterations 4） Σg=0.999168
+PASS Simple Star 截断误差 < 1e-3（fade 0.9, iterations 4） g[K]=1.26e-4
+PASS Streaks 衰减系数 = 1/(5+1-iterations) 
+PASS Bloom 强度 = strength / chainLength 
+PASS AgX LUT 尺寸 57³ RGB uint16 bytes=1111158
+PASS AgX M1（Rec.709→E-Gamut）行和≈1（中性灰不变） 1.0000000, 1.0000000, 1.0000000
+PASS AgX 分配区间 [-12.47393, 12.5260688117] 
+PASS mixFrag 含 3D LUT 采样与四面体插值 
+PASS 缺少 AgX 查找表时 mixFrag 报错 
+PASS twin 材质着色器不含 GLSL 保留字标识符 
+PASS twin 材质着色器含节点图关键函数 
+PASS twin 颜色渐变 → 浮点用亮度（RGB to BW） 
+PASS twin 矢量 → 浮点用平均 
+PASS dense 材质着色器不含 GLSL 保留字标识符 
+PASS dense 材质着色器含节点图关键函数 
+PASS dense 颜色渐变 → 浮点用亮度（RGB to BW） 
+PASS dense 矢量 → 浮点用平均 
+PASS 双面闪卡：高光闪点 + SCREEN 0.5 + 金色边框 
+PASS 密集镭射：Generated 坐标（退化轴 z=0.5）+ MIX 0.5 
+PASS 双面闪卡卡面 0.97918×1.50918（物体 Z 缩放 1.2）、边框 1.0×1.53 
+PASS 双面闪卡 UV 范围 0.0104..0.9896 / 0.0068..0.9932 
+PASS 圆角半径 = 顶点差（卡面 0.06828、边框 0.0875） 
+ALL PASS
+
+=== test/smoke.mjs ===
+info {"a":"Claude · 内置","b":"DeepSeek · 内置","effect":"twin","w":720,"h":1080,"stats":"A Claude · 内置 · B DeepSeek · 内置","gl":"ANGLE (Intel, Intel(R) UHD Graphics 630 (0x00009BC5) Direct3D11 vs_5_0 ps_5_0, D3D11)"}
+PASS slots loaded A Claude · 内置 · B DeepSeek · 内置
+PASS canvas size fixed 
+PASS render not black mean=138.5
+PASS no page errors 
+ALL PASS
+
+=== test/capture_truth.mjs ===
+双面闪卡 front truth: mean|Δ|=0.455/255 max=219 >8:0.27% >32:0.01% | 行/列带均值 mean=0.064 max=0.852 | 整卡平均色差=0.089
+PASS 双面闪卡 front truth mean<=3 & >32<=1% mean=0.455 >32=0.01%
+双面闪卡 persp truth: mean|Δ|=0.236/255 max=199 >8:0.30% >32:0.04% | 行/列带均值 mean=0.000 max=0.000 | 整卡平均色差=0.000
+PASS 双面闪卡 persp truth mean<=3 & >32<=1% mean=0.236 >32=0.04%
+双面闪卡 front reference: mean|Δ|=1.215/255 max=150 >8:0.54% >32:0.13% | 行/列带均值 mean=1.308 max=6.046 | 整卡平均色差=1.862
+PASS 双面闪卡 front reference mean<=6 mean=1.215
+双面闪卡 persp reference: mean|Δ|=0.909/255 max=183 >8:1.15% >32:0.07% | 行/列带均值 mean=0.000 max=0.000 | 整卡平均色差=0.000
+PASS 双面闪卡 persp reference mean<=6 mean=0.909
+密集镭射 front truth: mean|Δ|=4.313/255 max=135 >8:12.93% >32:3.27% | 行/列带均值 mean=3.136 max=28.767 | 整卡平均色差=2.885
+PASS 密集镭射 front truth 整卡平均色差<=3 & 逐像素mean<=6 & 行/列带均值mean<=6（细纹理不可复现，见注释） cardMax=2.885 mean=4.313 profileMean=3.136
+密集镭射 persp truth: mean|Δ|=0.207/255 max=67 >8:0.23% >32:0.00% | 行/列带均值 mean=0.000 max=0.000 | 整卡平均色差=0.000
+PASS 密集镭射 persp truth mean<=3 & >32<=1% mean=0.207 >32=0.00%
+密集镭射 front reference: mean|Δ|=5.693/255 max=158 >8:17.16% >32:4.30% | 行/列带均值 mean=3.653 max=28.234 | 整卡平均色差=2.612
+PASS 密集镭射 front reference mean<=6 mean=5.693
+密集镭射 persp reference: mean|Δ|=0.510/255 max=82 >8:0.18% >32:0.02% | 行/列带均值 mean=0.000 max=0.000 | 整卡平均色差=0.000
+PASS 密集镭射 persp reference mean<=6 mean=0.510
+PASS no page errors 
+ALL PASS
+
+=== test/capture_probes.mjs ===
+双面闪卡 探针2 沃罗诺伊纹理.Distance: n=237 mean|Δ|=0.00096 max=0.00242
+PASS 双面闪卡 探针2 沃罗诺伊纹理.Distance max<=0.008 
+双面闪卡 探针3 颜色渐变.002.Color: n=237 mean|Δ|=0.00149 max=0.00378
+PASS 双面闪卡 探针3 颜色渐变.002.Color max<=0.008 
+双面闪卡 探针4 颜色渐变.003.Color: n=237 mean|Δ|=0.00071 max=0.00514
+PASS 双面闪卡 探针4 颜色渐变.003.Color max<=0.008 
+双面闪卡 探针5 颜色渐变.001.Color: n=237 mean|Δ|=0.00147 max=0.00179
+PASS 双面闪卡 探针5 颜色渐变.001.Color max<=0.008 
+双面闪卡 探针6 颜色渐变.Color: n=237 mean|Δ|=0.00061 max=0.00075
+PASS 双面闪卡 探针6 颜色渐变.Color max<=0.008 
+密集镭射 探针7 前三倍频程距离和（Detail=2 行探针）: n=648 mean|Δ|=0.00125 max=0.00283
+PASS 密集镭射 探针7 前三倍频程距离和（Detail=2 行探针） max<=0.004 
+密集镭射 探针2 沃罗诺伊纹理.Distance: n=237 mean|Δ|=0.01125 max=0.06161
+PASS 密集镭射 探针2 沃罗诺伊纹理.Distance max<=0.09 mean<=0.02 
+密集镭射 探针3 颜色渐变.003.Color: n=237 mean|Δ|=0.01417 max=0.08246
+PASS 密集镭射 探针3 颜色渐变.003.Color max<=0.2 
+密集镭射 探针4 颜色渐变.002.Color: n=237 mean|Δ|=0.02143 max=0.52387
+PASS 密集镭射 探针4 颜色渐变.002.Color max<=0.7 
+密集镭射 探针5 颜色渐变.Color: n=237 mean|Δ|=0.00000 max=0.00000
+PASS 密集镭射 探针5 颜色渐变.Color max<=0.002 
+密集镭射 探针6 颜色渐变.001.Color: n=237 mean|Δ|=0.00000 max=0.00000
+PASS 密集镭射 探针6 颜色渐变.001.Color max<=0.002 
+PASS no page errors 
+ALL PASS
+
+=== test/ui_upload.mjs ===
+PASS 初始无图：占位提示 + 下载禁用 {"a":"（未设置）","b":"（未设置 = 同图片 A）"}
+PASS 点击内置素材载入 A+B A Claude · 内置 · B DeepSeek · 内置
+PASS 缩略图角标 A/B 与高亮 {"active":["Claude"],"tagA":["Claude"],"tagB":["DeepSeek"]}
+PASS 渲染非黑 mean=93.0
+PASS 槽位选择只换 B {"a":"Claude · 内置","b":"Gemini · 内置"}
+PASS 上传图片 A GPT.png · 上传
+PASS 上传图片 B Kimi.png · 上传
+PASS 上传后仍可渲染 mean=99.5
+PASS 清除 B = 同图片 A （未设置 = 同图片 A）
+PASS no page errors 
+ALL PASS
+
+=== test/capture_site.mjs ===
+PASS 浅色默认（无 .dark） {"dark":false,"stored":"light"}
+PASS 版本徽章 === 页脚版本 v0.0.1
+PASS 标题「镭射卡生成器」+ <title> 同步 镭射卡生成器 · HoloCard
+PASS 页脚署名 开发者:d00944037 开发者:d00944037
+PASS 奶油乳胶 token 已加载（--radius 1rem、--neu-raised） radius=1rem
+PASS 无横向溢出 overflowX=0
+PASS 默认效果 双面闪卡 / 发光 4.5 / 2D {"effect":"twin","emission":"4.5","view":"2d"}
+saved site_2d_twin_light.png
+PASS 点击切换 → 深色 + 持久化 
+saved site_2d_twin_dark.png
+PASS D 键 → 浅色 
+PASS 刷新后仍为深色（持久化） 
+PASS 切换到 密集镭射：发光默认回到 2.0 {"effect":"dense","emission":"2","stat":"效果 密集镭射"}
+saved site_2d_dense_light.png
+saved site_2d_dense_transparent.png
+PASS 下载 PNG：1620×2880 holo-Claude-dense-dark.png 1620x2880 7220KB
+PASS 导出后画布恢复预览尺寸 1020×715（导出前 1020×715）
+PASS 3D 视图渲染非黑 mean=73.4
+PASS 拖拽改变视角 moved=5.632
+saved site_3d_dense_light.png
+PASS 重置视角回到默认 [1.95,0.911,6.504]
+PASS 自动旋转开关生效 
+PASS 切回 2D 预览 
+PASS no page errors 
+ALL PASS

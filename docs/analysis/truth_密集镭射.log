@@ -1,0 +1,10 @@
+00:02.282  blend            | Read blend: "C:\Users\d00944037\workspace\HoloCard\密集镭射.blend"
+00:21.657  render           | Saved: 'C:\Users\d00944037\workspace\HoloCard\docs\analysis\truth_密集镭射.png'
+00:24.907  render           | Saved: 'C:\Users\d00944037\workspace\HoloCard\docs\analysis\truth_密集镭射_front.png'
+PATCHED ['密集镭射材质 <- 混合.003.Result']
+WROTE C:\Users\d00944037\workspace\HoloCard\docs/analysis/truth_密集镭射.png
+WROTE C:\Users\d00944037\workspace\HoloCard\docs/analysis/truth_密集镭射_front.png
+DONE
+Blender 5.2.3 LTS (hash e13b728c6880 built 2026-10-22 01:37:16)
+
+Blender quit

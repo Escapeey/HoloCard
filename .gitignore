@@ -1,0 +1,17 @@
+# 大型二进制 / 可再生留证
+# 网页与 Blender 的逐像素对照图（可由 node test/with-browser.mjs test/capture_truth.mjs 重新生成）
+docs/analysis/shots/*_truth.png
+docs/analysis/shots/*_reference.png
+docs/analysis/shots/smoke_*.png
+# Blender 源码参考副本（GPL-2.0-or-later，仅本地查阅用；来源与 commit 见 docs/archive/version/v0-0-1.md）
+docs/analysis/blender_src/
+# Blender 自动备份
+*.blend1
+# 无头测试浏览器 profile / 下载目录
+.chrome-test/
+# 依赖 / 系统
+node_modules/
+Thumbs.db
+Desktop.ini
+# 调试裁图（可由 tools/pngcrop.mjs 重新裁出）
+docs/analysis/crops/

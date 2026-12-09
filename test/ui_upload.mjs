@@ -1,0 +1,88 @@
+/* ui_upload.mjs — 「用户输入」来源：真实驱动文件上传槽位 + 内置素材点击/槽位选择/清除 B。
+ * 前置: node test/with-browser.mjs test/ui_upload.mjs
+ */
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { newTab, connect, sleep } from "./cdp.mjs";
+
+const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
+const PORT = +process.env.PORT || 8767;
+const CDP = +process.env.CDP_PORT || 9222;
+const OUT = path.join(ROOT, "docs", "analysis", "shots");
+fs.mkdirSync(OUT, { recursive: true });
+
+let fail = 0;
+const check = (name, cond, extra) => { console.log((cond ? "PASS " : "FAIL ") + name, extra || ""); if (!cond) fail++; };
+
+const tab = await newTab("about:blank", CDP);
+const c = connect(tab.webSocketDebuggerUrl);
+await c.open;
+await c.send("Page.enable"); await c.send("Runtime.enable"); await c.send("Log.enable"); await c.send("DOM.enable");
+await c.send("Network.enable"); await c.send("Network.setCacheDisabled", { cacheDisabled: true });
+await c.send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+await c.send("Page.navigate", { url: `http://localhost:${PORT}/` });
+await c.waitEvent("Page.loadEventFired");
+await c.until(`!!window.HoloApp`, 30000);
+
+const snap = async () => JSON.parse(await c.eval(`JSON.stringify({
+  a: document.getElementById('aName').textContent, b: document.getElementById('bName').textContent,
+  aPrev: !document.getElementById('aPreview').hidden, bPrev: !document.getElementById('bPreview').hidden,
+  stats: document.getElementById('statImages').textContent, ph: document.getElementById('placeholder').hidden,
+  dl: !document.getElementById('downloadBtn').disabled, active: [...document.querySelectorAll('.preset.active')].map(e => e.dataset.id),
+  tagA: [...document.querySelectorAll('.preset')].filter(e => !e.querySelector('[data-slot=a]').hidden).map(e => e.dataset.id),
+  tagB: [...document.querySelectorAll('.preset')].filter(e => !e.querySelector('[data-slot=b]').hidden).map(e => e.dataset.id),
+  aSel: document.getElementById('aPreset').value, bSel: document.getElementById('bPreset').value,
+  mean: (() => { const p = HoloApp.readPixels(); let s = 0; for (let i = 0; i < p.length; i += 4) s += p[i] + p[i+1] + p[i+2]; return s / (p.length / 4 * 3); })()
+})`));
+async function setFile(selector, file) {
+  const { root } = await c.send("DOM.getDocument", { depth: -1 });
+  const { nodeId } = await c.send("DOM.querySelector", { nodeId: root.nodeId, selector });
+  if (!nodeId) throw new Error("selector not found " + selector);
+  await c.send("DOM.setFileInputFiles", { files: [file], nodeId });
+  await c.until(`document.getElementById('${selector.slice(1, -4)}Name').textContent.includes('上传')`, 30000);
+  await sleep(300);
+}
+
+// 0) 初始：占位提示
+let s = await snap();
+check("初始无图：占位提示 + 下载禁用", !s.ph && !s.dl && s.a.includes("未设置"), JSON.stringify({ a: s.a, b: s.b }));
+
+// 1) 点击内置素材 → A=Claude、B=下一张 DeepSeek（与两个 .blend 的默认配对一致）
+await c.eval(`document.querySelector('.preset[data-id="Claude"]').click()`);
+await c.until(`!!(HoloApp.state.a && HoloApp.state.b)`, 30000);
+await sleep(400);
+s = await snap();
+check("点击内置素材载入 A+B", s.a === "Claude · 内置" && s.b === "DeepSeek · 内置" && s.ph && s.dl, s.stats);
+check("缩略图角标 A/B 与高亮", s.active.join() === "Claude" && s.tagA.join() === "Claude" && s.tagB.join() === "DeepSeek", JSON.stringify({ active: s.active, tagA: s.tagA, tagB: s.tagB }));
+check("渲染非黑", s.mean > 5, "mean=" + s.mean.toFixed(1));
+
+// 2) 槽位内选择 B = Gemini（只换 B）
+await c.eval(`(() => { const e = document.getElementById('bPreset'); e.value = 'Gemini'; e.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+await c.until(`HoloApp.state.b && HoloApp.state.b.presetId === 'Gemini'`, 30000);
+await sleep(300);
+s = await snap();
+check("槽位选择只换 B", s.a === "Claude · 内置" && s.b === "Gemini · 内置" && s.bSel === "Gemini" && s.aSel === "Claude", JSON.stringify({ a: s.a, b: s.b }));
+
+// 3) 用户上传 A、B
+await setFile("#aFile", path.join(ROOT, "assets", "presets", "GPT.png"));
+s = await snap();
+check("上传图片 A", s.a === "GPT.png · 上传" && s.aPrev && s.active.length === 0 && s.aSel === "", s.a);
+await setFile("#bFile", path.join(ROOT, "assets", "presets", "Kimi.png"));
+s = await snap();
+check("上传图片 B", s.b === "Kimi.png · 上传" && s.bPrev && s.tagB.length === 0, s.b);
+check("上传后仍可渲染", s.mean > 5 && s.dl, "mean=" + s.mean.toFixed(1));
+
+// 4) 清除 B → 回退到 A
+await c.eval(`document.getElementById('clearB').click()`);
+await sleep(400);
+s = await snap();
+check("清除 B = 同图片 A", s.b.includes("未设置") && !s.bPrev && s.mean > 5, s.b);
+
+const shot = await c.send("Page.captureScreenshot", { format: "png" });
+fs.writeFileSync(path.join(OUT, "site_upload.png"), Buffer.from(shot.data, "base64"));
+const errs = c.errors();
+check("no page errors", errs.length === 0, errs.slice(0, 3).join(" | "));
+c.close();
+console.log(fail === 0 ? "ALL PASS" : `${fail} FAIL`);
+process.exit(fail === 0 ? 0 : 1);

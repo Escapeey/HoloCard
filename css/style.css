@@ -1,0 +1,392 @@
+/*
+ * style.css — 奶油乳胶拟物（cream latex neumorphism）主题，对齐 HoloSticker 项目风格。
+ *
+ * 设计语言（移植自 HoloSticker src/index.css + components）：
+ *   暖奶油单一软表面 · 光从左上来 · 双阴影拟物（raised 凸起 / pressed 凹陷）
+ *   琥珀 primary + 杏色 apricot 强调 · 大圆角（--radius 1rem）· Geist Variable 字体
+ *   浅色默认（:root）+ 暖可可深色（.dark）· 细瘦主题滚动条
+ * 颜色用 oklch 原值（与 HoloSticker 逐 token 一致）；Geist 拉丁字体本地化到 css/fonts/（离线）。
+ * 仅改外观（chrome）；2D/3D 渲染内容（render.js / view3d.js 的场景色）不受影响。
+ */
+
+/* ---------- Geist Variable（本地化，拉丁 + 拉丁扩展；中文回退系统字体） ---------- */
+@font-face {
+  font-family: 'Geist Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url(fonts/geist-latin-wght-normal.woff2) format('woff2-variations');
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+@font-face {
+  font-family: 'Geist Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url(fonts/geist-latin-ext-wght-normal.woff2) format('woff2-variations');
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+
+/* ---------- 主题 token（浅色：奶油乳胶） ---------- */
+:root {
+  /* 拟物双阴影：光从左上（neu-light）来，右下为影（neu-dark） */
+  --neu-light: oklch(0.995 0.008 95 / 0.95);
+  --neu-dark: oklch(0.78 0.035 85 / 0.45);
+  --neu-hi: oklch(0.975 0.014 95);
+  --neu-lo: oklch(0.93 0.022 90);
+  --neu-raised: -7px -7px 16px var(--neu-light), 7px 7px 16px var(--neu-dark);
+  --neu-raised-sm: -4px -4px 9px var(--neu-light), 4px 4px 9px var(--neu-dark);
+  --neu-pressed: inset 5px 5px 10px var(--neu-dark), inset -5px -5px 10px var(--neu-light);
+  --neu-pressed-sm: inset 3px 3px 6px var(--neu-dark), inset -3px -3px 6px var(--neu-light);
+  --neu-line: 0 1px 0 var(--neu-light);
+
+  --background: oklch(0.95 0.018 92);
+  --foreground: oklch(0.45 0.02 80);
+  --card: oklch(0.95 0.018 92);
+  --card-foreground: oklch(0.45 0.02 80);
+  --popover: oklch(0.955 0.016 92);
+  --popover-foreground: oklch(0.45 0.02 80);
+  --primary: oklch(0.84 0.08 70);
+  --primary-foreground: oklch(0.4 0.05 55);
+  --apricot: oklch(0.6 0.14 50);
+  --secondary: oklch(0.92 0.02 92);
+  --secondary-foreground: oklch(0.45 0.02 80);
+  --muted: oklch(0.92 0.02 92);
+  --muted-foreground: oklch(0.58 0.02 80);
+  --accent: oklch(0.92 0.02 92);
+  --accent-foreground: oklch(0.45 0.02 80);
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: oklch(0.89 0.02 92);
+  --input: oklch(0.89 0.02 92);
+  --ring: oklch(0.72 0.11 60);
+
+  --radius: 1rem;
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+
+  /* 透明预览棋盘格（暖奶油，对齐 HoloSticker StickerCanvas） */
+  --checker: repeating-conic-gradient(oklch(0.93 0.015 92) 0% 25%, oklch(0.97 0.01 92) 0% 50%);
+
+  --font-sans: 'Geist Variable', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', system-ui, sans-serif;
+  color-scheme: light;
+}
+
+/* ---------- 深色：暖可可乳胶（同几何，高光更暗） ---------- */
+.dark {
+  --neu-light: oklch(0.38 0.02 80 / 0.5);
+  --neu-dark: oklch(0.17 0.012 80 / 0.9);
+  --neu-hi: oklch(0.32 0.016 80);
+  --neu-lo: oklch(0.26 0.015 80);
+
+  --background: oklch(0.28 0.015 80);
+  --foreground: oklch(0.9 0.015 90);
+  --card: oklch(0.28 0.015 80);
+  --card-foreground: oklch(0.9 0.015 90);
+  --popover: oklch(0.3 0.015 80);
+  --popover-foreground: oklch(0.9 0.015 90);
+  --primary: oklch(0.78 0.09 70);
+  --primary-foreground: oklch(0.25 0.04 55);
+  --apricot: oklch(0.82 0.09 70);
+  --secondary: oklch(0.32 0.015 80);
+  --secondary-foreground: oklch(0.9 0.015 90);
+  --muted: oklch(0.32 0.015 80);
+  --muted-foreground: oklch(0.68 0.02 85);
+  --accent: oklch(0.32 0.015 80);
+  --accent-foreground: oklch(0.9 0.015 90);
+  --destructive: oklch(0.704 0.191 22.216);
+  --border: oklch(0.36 0.015 80);
+  --input: oklch(0.36 0.015 80);
+  --ring: oklch(0.78 0.09 70);
+
+  --checker: repeating-conic-gradient(oklch(0.25 0.015 80) 0% 25%, oklch(0.3 0.015 80) 0% 50%);
+  color-scheme: dark;
+}
+
+/* ---------- 基础 ---------- */
+* { box-sizing: border-box; border-color: var(--border); }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+html { font-family: var(--font-sans); }
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--foreground);
+  font: 14px/1.5 var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  display: flex; flex-direction: column;
+}
+/* 细瘦主题滚动条 */
+* { scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: var(--border); border-radius: 9999px;
+  border: 2px solid transparent; background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:hover { background: var(--muted-foreground); background-clip: padding-box; }
+
+/* 拟物软表面：左上微光渐变 */
+.neu-surface { background-image: linear-gradient(145deg, var(--neu-hi), var(--neu-lo)); }
+
+/* ---------- 顶栏 ---------- */
+.topbar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 10px 20px; background: var(--background);
+  border-bottom: 1px solid var(--border); box-shadow: var(--neu-line);
+}
+.brand { display: flex; align-items: center; }
+/* 标题名牌：对齐 HoloSticker —— 琥珀 primary 实心凸起名牌（同主按钮语言），
+   前景字 + 拟物小阴影 + 大圆角；无副标题小字、无独立 logo 圆点 */
+.brand h1 {
+  font-size: 14px; font-weight: 600; margin: 0; letter-spacing: .025em;
+  padding: 6px 12px; border-radius: var(--radius-xl);
+  background-color: var(--primary); color: var(--primary-foreground);
+  box-shadow: var(--neu-raised-sm);
+}
+.topbar-right { display: flex; align-items: center; gap: 10px; }
+.badge {
+  font-size: 12px; color: var(--apricot); border: 1px solid transparent;
+  padding: 3px 12px; border-radius: 9999px; background-color: var(--background);
+  background-image: linear-gradient(145deg, var(--neu-hi), var(--neu-lo));
+  box-shadow: var(--neu-raised-sm); font-variant-numeric: tabular-nums;
+}
+/* 主题切换（图标按钮，拟物凸起；按下凹陷） */
+.theme-toggle {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 32px; height: 32px; border-radius: var(--radius-md); cursor: pointer;
+  border: 1px solid transparent; color: var(--muted-foreground);
+  background-color: var(--background);
+  background-image: linear-gradient(145deg, var(--neu-hi), var(--neu-lo));
+  box-shadow: var(--neu-raised-sm);
+  transition: color .15s, box-shadow .15s;
+}
+.theme-toggle:hover { color: var(--apricot); }
+.theme-toggle:active { box-shadow: var(--neu-pressed-sm); }
+.theme-toggle svg { width: 16px; height: 16px; }
+.theme-toggle .icon-sun { display: none; }
+.dark .theme-toggle .icon-sun { display: block; }
+.dark .theme-toggle .icon-moon { display: none; }
+
+/* ---------- 布局 ---------- */
+.layout {
+  flex: 1; display: grid; grid-template-columns: 360px 1fr; gap: 18px;
+  padding: 18px 20px; min-height: 0;
+}
+.controls { display: flex; flex-direction: column; gap: 16px; overflow-y: auto; min-height: 0; padding-right: 2px; }
+
+/* 面板：软凸起卡片 */
+.panel {
+  background-color: var(--card);
+  background-image: linear-gradient(145deg, var(--neu-hi), var(--neu-lo));
+  border: 1px solid transparent; border-radius: var(--radius-lg);
+  box-shadow: var(--neu-raised-sm); padding: 16px;
+}
+.panel h2 {
+  font-size: 12px; font-weight: 500; margin: 0 0 12px;
+  color: var(--muted-foreground); letter-spacing: .08em; text-transform: uppercase;
+}
+.hint { color: var(--muted-foreground); font-size: 12px; margin: 4px 0; }
+
+/* ---------- 内置素材 ---------- */
+.preset-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 10px 0 14px; }
+.preset {
+  background-color: var(--background);
+  background-image: linear-gradient(145deg, var(--neu-hi), var(--neu-lo));
+  border: 1px solid transparent; border-radius: var(--radius-md);
+  padding: 6px 4px; cursor: pointer; color: var(--foreground);
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  box-shadow: var(--neu-raised-sm);
+  transition: color .15s, box-shadow .15s, transform .1s;
+}
+.preset img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: var(--radius-sm); background: var(--muted); }
+.preset span { font-size: 11px; color: var(--muted-foreground); }
+.preset:hover { color: var(--apricot); }
+.preset:active { box-shadow: var(--neu-pressed-sm); }
+.preset.active { color: var(--apricot); box-shadow: var(--neu-raised-sm), 0 0 0 1.5px var(--ring); }
+.preset.active span { color: var(--apricot); }
+
+/* ---------- 上传槽位（凹陷well） ---------- */
+.slots { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.slot {
+  background-color: color-mix(in oklch, var(--muted) 40%, transparent);
+  border: 1px solid transparent; border-radius: var(--radius-md);
+  padding: 10px; box-shadow: var(--neu-pressed-sm);
+}
+.slot-head { display: flex; flex-direction: column; gap: 2px; margin-bottom: 8px; }
+.slot-head strong { font-size: 12px; font-weight: 600; }
+.slot-name { font-size: 11px; color: var(--muted-foreground); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.slot-prev {
+  height: 110px; border-radius: var(--radius-sm);
+  background: color-mix(in oklch, var(--muted) 55%, transparent) center/contain no-repeat;
+  display: flex; align-items: center; justify-content: center; overflow: hidden; margin-bottom: 8px;
+  box-shadow: var(--neu-pressed-sm);
+}
+.slot-prev img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.row { display: flex; gap: 6px; }
+
+/* ---------- 按钮（拟物：静置凸起，按下凹陷） ---------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  background-color: var(--background);
+  background-image: linear-gradient(145deg, var(--neu-hi), var(--neu-lo));
+  color: var(--foreground); border: 1px solid transparent;
+  border-radius: var(--radius-md); padding: 7px 12px; cursor: pointer;
+  font-size: 13px; font-weight: 500; font-family: inherit;
+  box-shadow: var(--neu-raised-sm);
+  transition: color .15s, background-color .15s, box-shadow .15s;
+}
+.btn:hover { color: var(--apricot); }
+.btn:active { box-shadow: var(--neu-pressed-sm); }
+.btn.upload { width: 100%; }
+.btn.ghost { color: var(--muted-foreground); }
+.btn.ghost:hover { color: var(--foreground); }
+.btn.primary {
+  background-image: none; background-color: var(--primary); color: var(--primary-foreground);
+  font-weight: 600; width: 100%; padding: 10px; box-shadow: var(--neu-raised-sm);
+}
+.btn.primary:hover { background-color: color-mix(in oklch, var(--primary) 90%, black); color: var(--primary-foreground); }
+.btn.primary:active { box-shadow: var(--neu-pressed-sm); }
+.btn:disabled { opacity: .5; cursor: not-allowed; box-shadow: none; }
+.btn.tiny { padding: 4px 10px; font-size: 12px; }
+
+/* ---------- 字段 / 滑杆 / 选择 ---------- */
+.field { margin: 12px 0; }
+.field label { display: flex; justify-content: space-between; font-size: 12px; font-weight: 500; margin-bottom: 8px; color: var(--foreground); }
+.field output { color: var(--apricot); font-variant-numeric: tabular-nums; }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+/* 原生 range 拟物化：凹陷轨道 + 凸起拇指 + primary 填充（--fill 由 JS 写入） */
+input[type="range"] {
+  -webkit-appearance: none; appearance: none;
+  width: 100%; height: 20px; background: transparent; cursor: pointer; margin: 0;
+}
+input[type="range"]::-webkit-slider-runnable-track {
+  height: 6px; border-radius: 9999px;
+  background: linear-gradient(90deg, var(--primary) 0 var(--fill, 50%), var(--muted) var(--fill, 50%) 100%);
+  box-shadow: var(--neu-pressed-sm);
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none;
+  width: 16px; height: 16px; margin-top: -5px; border-radius: 50%; border: none;
+  background-color: var(--background);
+  background-image: linear-gradient(145deg, var(--neu-hi), var(--neu-lo));
+  box-shadow: var(--neu-raised-sm); transition: box-shadow .15s;
+}
+input[type="range"]:hover::-webkit-slider-thumb { box-shadow: var(--neu-raised-sm), 0 0 0 3px color-mix(in oklch, var(--ring) 50%, transparent); }
+input[type="range"]:active::-webkit-slider-thumb { box-shadow: var(--neu-pressed-sm); }
+input[type="range"]::-moz-range-track { height: 6px; border-radius: 9999px; background: var(--muted); box-shadow: var(--neu-pressed-sm); }
+input[type="range"]::-moz-range-progress { height: 6px; border-radius: 9999px; background: var(--primary); }
+input[type="range"]::-moz-range-thumb {
+  width: 16px; height: 16px; border-radius: 50%; border: none;
+  background-color: var(--background); background-image: linear-gradient(145deg, var(--neu-hi), var(--neu-lo));
+  box-shadow: var(--neu-raised-sm);
+}
+input[type="range"]:disabled { opacity: .5; cursor: not-allowed; }
+
+select {
+  width: 100%; background-color: color-mix(in oklch, var(--muted) 60%, transparent);
+  color: var(--foreground); border: 1px solid transparent;
+  border-radius: var(--radius-md); padding: 7px 10px; font-size: 13px; font-family: inherit;
+  box-shadow: var(--neu-pressed-sm); cursor: pointer; appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a8175' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 8px center; background-size: 16px;
+  padding-right: 30px; transition: box-shadow .15s;
+}
+select:focus-visible { outline: none; box-shadow: var(--neu-pressed-sm), 0 0 0 3px color-mix(in oklch, var(--ring) 50%, transparent); }
+.advanced { margin: 12px 0 4px; border-top: 1px solid var(--border); box-shadow: var(--neu-line); padding-top: 10px; }
+.advanced summary { cursor: pointer; color: var(--muted-foreground); font-size: 12px; }
+
+/* ---------- 输出区 ---------- */
+.output { display: flex; flex-direction: column; min-height: 0; gap: 12px; }
+.output-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.output-head .btn.primary { width: auto; padding: 8px 18px; }
+.output-actions { display: flex; align-items: center; gap: 8px; }
+
+/* 分段切换（2D/3D）：凹陷容器 + 凸起选中（杏色） */
+.seg {
+  display: inline-flex; gap: 3px; padding: 3px;
+  border: 1px solid transparent; border-radius: var(--radius-md);
+  background-color: color-mix(in oklch, var(--muted) 60%, transparent);
+  box-shadow: var(--neu-pressed-sm);
+}
+.seg-btn {
+  background: transparent; color: var(--muted-foreground); border: 0; cursor: pointer;
+  padding: 6px 14px; font-size: 13px; font-weight: 500; font-family: inherit;
+  border-radius: var(--radius-sm); transition: color .15s, background-color .15s, box-shadow .15s;
+}
+.seg-btn:hover { color: var(--foreground); }
+.seg-btn.active {
+  background-color: var(--background);
+  background-image: linear-gradient(145deg, var(--neu-hi), var(--neu-lo));
+  color: var(--apricot); font-weight: 600; box-shadow: var(--neu-raised-sm);
+}
+
+/* 统计胶囊（拟物凸起药丸） */
+.stats { display: flex; gap: 8px; flex-wrap: wrap; }
+.stats span {
+  background-color: var(--background);
+  background-image: linear-gradient(145deg, var(--neu-hi), var(--neu-lo));
+  border: 1px solid transparent; border-radius: 9999px;
+  padding: 4px 12px; font-size: 12px; color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums; box-shadow: var(--neu-raised-sm);
+}
+
+/* 预览画布：暖棋盘格 + 凹陷well */
+.canvas-wrap {
+  position: relative; flex: 1; min-height: 320px;
+  background-color: var(--background);
+  background-image: var(--checker);
+  background-size: 24px 24px;
+  border: 1px solid var(--border); border-radius: var(--radius-lg);
+  box-shadow: var(--neu-pressed); overflow: hidden;
+}
+.canvas-wrap canvas { position: absolute; inset: 0; }
+.view3d { position: absolute; inset: 0; }
+.view3d canvas { position: absolute; inset: 0; }
+.placeholder {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  color: var(--muted-foreground); font-size: 14px;
+}
+
+/* 3D 工具条（拟物药丸） */
+.view3d-bar {
+  position: absolute; left: 12px; bottom: 12px; z-index: 3;
+  display: flex; align-items: center; gap: 10px;
+  background-color: var(--background);
+  background-image: linear-gradient(145deg, var(--neu-hi), var(--neu-lo));
+  border: 1px solid transparent; border-radius: 9999px;
+  padding: 6px 12px; box-shadow: var(--neu-raised-sm);
+}
+.view3d-bar .hint { margin: 0; }
+.chk { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--muted-foreground); cursor: pointer; }
+.chk input { accent-color: var(--apricot); }
+
+/* ---------- 页脚 ---------- */
+.foot {
+  display: flex; justify-content: space-between; gap: 12px; padding: 8px 20px;
+  border-top: 1px solid var(--border); box-shadow: var(--neu-line);
+  color: var(--muted-foreground); font-size: 12px;
+}
+
+/* ---------- 响应式 ---------- */
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+  .controls { overflow: visible; }
+  .canvas-wrap { min-height: 420px; }
+}
+/* ---------- HoloCard 扩展（v0.0.1）：素材角标 A/B、槽位内选择 ---------- */
+.preset { position: relative; }
+.preset .tag {
+  position: absolute; top: 9px; right: 9px;
+  font-style: normal; font-size: 10px; font-weight: 700; line-height: 1;
+  padding: 3px 6px; border-radius: 9999px;
+  background-color: var(--apricot); color: #fff;
+}
+.preset .tag.b { background-color: var(--primary); color: var(--primary-foreground); }
+.slot .row { align-items: center; }
+.slot .row .btn.upload { width: auto; flex: 0 0 auto; padding: 7px 10px; }
+.slot .row .btn.ghost { flex: 0 0 auto; padding: 7px 10px; }
+.slot .row select { flex: 1 1 0; min-width: 0; padding: 7px 26px 7px 8px; font-size: 12px; }

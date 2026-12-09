@@ -1,0 +1,141 @@
+/*
+ * view3d.js — 3D 自由视角镭射卡视图。
+ *
+ * Three.js 只负责相机与 OrbitControls（拖拽旋转 / 滚轮缩放 / 右键平移）；
+ * 卡片本身仍由 render.js 的 HoloRenderer 绘制（与 2D 预览同一套节点图着色器与合成器）。
+ * 视点 = 相机位置：片元着色器按 Blender 的 Reflection 纹理坐标逐像素求反射向量，
+ * 所以 3D 下拖拽视角会真实地扫过镭射环带、翻转 A/B 图、点亮高光闪点。
+ */
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+const DEFAULT_DIR = new THREE.Vector3(0.3, 0.14, 1).normalize();
+const MARGIN = 1.2;
+const MAX_DPR = 2;
+const MAX_SIDE = 2560;
+
+/** 由 Three.js 相机生成 HoloRenderer.render 所需的 view（卡片空间 = 世界空间，卡片在 XY 平面、朝 +Z）。 */
+export function viewFromCamera(cam, canvasHeight) {
+  cam.updateMatrixWorld(true);
+  const m = new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
+  const eye = cam.position;
+  const dist = eye.length();
+  const pixel = (2 * dist * Math.tan(THREE.MathUtils.degToRad(cam.fov) / 2)) / Math.max(1, canvasHeight);
+  return { eye: [eye.x, eye.y, eye.z], viewProj: m.elements, pixel };
+}
+
+/**
+ * 两个 .blend 的默认相机（PERSP、lens 50、sensor 36；位置与 XYZ 欧拉角抄自 dump_*.txt），
+ * 从 Blender 世界（X 右、Y 背离观众、Z 上）换算到卡片空间 (x, y, z) = (X, Z, -Y)。
+ */
+export function blendCamera(aspect) {
+  const cam = new THREE.PerspectiveCamera(1, aspect, 0.1, 100);
+  const half = Math.atan(36 / (2 * 50)); // sensor fit AUTO：横向取景
+  cam.fov = THREE.MathUtils.radToDeg(aspect >= 1 ? 2 * Math.atan(Math.tan(half) / aspect) : 2 * half);
+  // Blender 的 XYZ 欧拉角是「先 X 后 Y 后 Z」（矩阵 Rz·Ry·Rx），对应 three.js 的 "ZYX" 顺序
+  const qw = new THREE.Quaternion().setFromEuler(new THREE.Euler(1.1093189716339111, 0.0, 0.8149281740188599, "ZYX"));
+  const qt = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2);
+  cam.quaternion.copy(qt).multiply(qw);
+  cam.position.set(7.358891487121582, 4.958309173583984, 6.925790786743164);
+  cam.updateProjectionMatrix();
+  cam.updateMatrixWorld(true);
+  return cam;
+}
+
+export class CardViewer {
+  constructor(container) {
+    this.container = container;
+    this.canvas = document.createElement("canvas");
+    container.appendChild(this.canvas);
+    this.renderer = new window.HoloRender.HoloRenderer(this.canvas);
+    this.active = false;
+    this._raf = 0;
+
+    this.camera = new THREE.PerspectiveCamera(35, 1, 0.1, 200);
+    this.camera.position.copy(DEFAULT_DIR).multiplyScalar(8);
+    this.controls = new OrbitControls(this.camera, this.canvas);
+    this.controls.enableDamping = true;
+    this.controls.dampingFactor = 0.08;
+    this.controls.autoRotateSpeed = 1.2;
+    this.controls.minDistance = 1.5;
+    this.controls.maxDistance = 80;
+
+    this._ro = new ResizeObserver(() => this.resize());
+    this._ro.observe(container);
+    this.resize();
+  }
+
+  // ---------- 与 2D 渲染器共用的输入 ----------
+  setEffect(key) {
+    this.renderer.setEffect(key);
+    this._frame(!this._hasFramed);
+    this._hasFramed = true;
+    if (this.active) this._renderOnce();
+  }
+  setImage(slot, source) { this.renderer.setImage(slot, source); if (this.active) this._renderOnce(); }
+  clearImage(slot) { this.renderer.clearImage(slot); if (this.active) this._renderOnce(); }
+  setParams(p) { this.renderer.setParams(p); if (this.active) this._renderOnce(); }
+
+  // ---------- 相机 ----------
+  _frame(resetAngle) {
+    const half = window.HoloCore.EFFECTS[this.renderer.effect].quadHalf;
+    const tan = Math.tan(THREE.MathUtils.degToRad(this.camera.fov) / 2);
+    const dist = Math.max((half[1] * MARGIN) / tan, (half[0] * MARGIN) / (tan * this.camera.aspect));
+    this.controls.target.set(0, 0, 0);
+    let dir;
+    if (resetAngle || this.camera.position.lengthSq() < 1e-6) dir = DEFAULT_DIR.clone();
+    else dir = this.camera.position.clone().sub(this.controls.target).normalize();
+    this.camera.position.copy(dir.multiplyScalar(dist));
+    this.camera.near = Math.max(0.05, dist / 200);
+    this.camera.far = dist * 10 + 20;
+    this.camera.updateProjectionMatrix();
+    this.controls.update();
+  }
+
+  resetView() { this._frame(true); if (this.active) this._renderOnce(); }
+  setAutoRotate(on) { this.controls.autoRotate = !!on; }
+
+  // ---------- 生命周期 ----------
+  setActive(on) {
+    this.active = !!on;
+    if (this.active) { this.resize(); this._loop(); }
+    else { cancelAnimationFrame(this._raf); this._raf = 0; }
+  }
+
+  resize() {
+    const w = this.container.clientWidth, h = this.container.clientHeight;
+    if (w < 2 || h < 2) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
+    const k = Math.min(1, MAX_SIDE / Math.max(w * dpr, h * dpr));
+    this.renderer.resize(w * dpr * k, h * dpr * k);
+    this.camera.aspect = w / h;
+    this.camera.updateProjectionMatrix();
+    if (this.active) this._renderOnce();
+  }
+
+  _renderOnce() {
+    if (!this.renderer.hasImages()) return;
+    this.renderer.render(viewFromCamera(this.camera, this.canvas.height));
+  }
+
+  _loop() {
+    if (!this.active) return;
+    this._raf = requestAnimationFrame(() => this._loop());
+    this.controls.update();
+    this._renderOnce();
+  }
+
+  snapshotPNG() {
+    this._renderOnce();
+    return this.canvas.toDataURL("image/png");
+  }
+
+  dispose() {
+    this.active = false;
+    cancelAnimationFrame(this._raf);
+    this._ro.disconnect();
+    this.controls.dispose();
+    this.renderer.dispose();
+    if (this.canvas.parentNode) this.canvas.parentNode.removeChild(this.canvas);
+  }
+}

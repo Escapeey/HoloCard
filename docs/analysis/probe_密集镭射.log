@@ -1,0 +1,19 @@
+00:02.391  blend            | Read blend: "C:\Users\d00944037\workspace\HoloCard\密集镭射.blend"
+00:20.719  render           | Saved: 'C:\Users\d00944037\workspace\HoloCard\docs\analysis\_probe_tmp.exr'
+00:21.985  render           | Saved: 'C:\Users\d00944037\workspace\HoloCard\docs\analysis\_probe_tmp.exr'
+00:23.375  render           | Saved: 'C:\Users\d00944037\workspace\HoloCard\docs\analysis\_probe_tmp.exr'
+00:24.703  render           | Saved: 'C:\Users\d00944037\workspace\HoloCard\docs\analysis\_probe_tmp.exr'
+00:26.172  render           | Saved: 'C:\Users\d00944037\workspace\HoloCard\docs\analysis\_probe_tmp.exr'
+00:27.422  render           | Saved: 'C:\Users\d00944037\workspace\HoloCard\docs\analysis\_probe_tmp.exr'
+00:28.610  render           | Saved: 'C:\Users\d00944037\workspace\HoloCard\docs\analysis\_probe_tmp.exr'
+PROBED 沃罗诺伊纹理.Distance [0.362793, 0.362793, 0.362793]
+PROBED 分离 XYZ.X [0.0, 0.0, 0.0]
+PROBED 混合.004.Result [0.362793, 0.362793, 0.362793]
+PROBED 颜色渐变.003.Color [0.238525, 0.238525, 0.238525]
+PROBED 颜色渐变.002.Color [0.028183, 0.03093, 0.00312]
+PROBED 颜色渐变.Color [0.0, 0.0, 0.0]
+PROBED 颜色渐变.001.Color [1.0, 1.0, 1.0]
+DONE docs/analysis/probe_密集镭射.json
+Blender 5.2.3 LTS (hash e13b728c6880 built 2026-10-22 01:37:16)
+
+Blender quit

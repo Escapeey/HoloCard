@@ -1,0 +1,15 @@
+M1 [[0.5593711138, 0.3047833443, 0.1358455569], [0.0762207061, 0.7879717946, 0.1358074695], [0.065526709, 0.1645467579, 0.7699264884]]
+LUT 57 (57, 57, 57, 3) min 0.0 max 1.0
+OCIO reference OK (display sRGB / view AgX), n = 1788
+port[tetrahedral] vs OCIO: mean 0.0012  max 0.0047 /255
+port[trilinear] vs OCIO: mean 0.3423  max 14.3449 /255
+port[tetrahedral, uint16] vs OCIO: mean 0.0013  max 0.0054 /255
+port[tetrahedral, uint8] vs OCIO: mean 0.1559  max 0.4931 /255
+gray 0.05087608844041824: ocio [58.57 58.57 58.58] port [58.57 58.57 58.58]
+gray 0.18: ocio [117.64 117.64 117.65] port [117.64 117.64 117.65]
+gray 1.0: ocio [196.59 196.59 196.6 ] port [196.6 196.6 196.6]
+port[tetrahedral, shaper -10..15] vs OCIO: mean 62.5229  max 139.1494 /255
+WROTE C:\Users\d00944037\workspace\HoloCard\js\agx_lut.js 1482213 bytes
+Blender 5.2.3 LTS (hash e13b728c6880 built 2026-10-22 01:37:16)
+
+Blender quit

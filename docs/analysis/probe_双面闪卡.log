@@ -1,0 +1,27 @@
+00:02.156  blend            | Read blend: "C:\Users\d00944037\workspace\HoloCard\双面闪卡.blend"
+00:19.109  render           | Saved: 'C:\Users\d00944037\workspace\HoloCard\docs\analysis\_probe_tmp.exr'
+00:20.218  render           | Saved: 'C:\Users\d00944037\workspace\HoloCard\docs\analysis\_probe_tmp.exr'
+00:21.531  render           | Saved: 'C:\Users\d00944037\workspace\HoloCard\docs\analysis\_probe_tmp.exr'
+00:22.718  render           | Saved: 'C:\Users\d00944037\workspace\HoloCard\docs\analysis\_probe_tmp.exr'
+00:23.937  render           | Saved: 'C:\Users\d00944037\workspace\HoloCard\docs\analysis\_probe_tmp.exr'
+00:25.015  render           | Saved: 'C:\Users\d00944037\workspace\HoloCard\docs\analysis\_probe_tmp.exr'
+00:26.000  render           | Saved: 'C:\Users\d00944037\workspace\HoloCard\docs\analysis\_probe_tmp.exr'
+00:27.218  render           | Saved: 'C:\Users\d00944037\workspace\HoloCard\docs\analysis\_probe_tmp.exr'
+00:28.421  render           | Saved: 'C:\Users\d00944037\workspace\HoloCard\docs\analysis\_probe_tmp.exr'
+00:29.718  render           | Saved: 'C:\Users\d00944037\workspace\HoloCard\docs\analysis\_probe_tmp.exr'
+00:31.015  render           | Saved: 'C:\Users\d00944037\workspace\HoloCard\docs\analysis\_probe_tmp.exr'
+PROBED 沃罗诺伊纹理.Distance [0.229614, 0.229614, 0.229614]
+PROBED 分离 XYZ.X [0.0, 0.0, 0.0]
+PROBED 混合.004.Result [0.229614, 0.229614, 0.229614]
+PROBED 颜色渐变.002.Color [0.492432, 0.492432, 0.492432]
+PROBED 颜色渐变.003.Color [0.014412, 0.344238, 0.768555]
+PROBED 颜色渐变.001.Color [0.688477, 0.688477, 0.688477]
+PROBED 颜色渐变.Color [0.563965, 0.563965, 0.563965]
+PROBED HF_闪点A_格.Distance [0.271729, 0.271729, 0.271729]
+PROBED HF_闪点A_取格值.Red [0.167969, 0.167969, 0.167969]
+PROBED HF_闪点A_选格.Result [0.0, 0.0, 0.0]
+PROBED HF_带外衰减.Value [0.914551, 0.914551, 0.914551]
+DONE docs/analysis/probe_双面闪卡.json
+Blender 5.2.3 LTS (hash e13b728c6880 built 2026-10-22 01:37:16)
+
+Blender quit

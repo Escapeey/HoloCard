@@ -1,0 +1,11 @@
+00:02.109  blend            | Read blend: "C:\Users\d00944037\workspace\HoloCard\密集镭射.blend"
+00:18.750  render           | Saved: 'C:\Users\d00944037\workspace\HoloCard\docs\analysis\_probe_tmp.exr'
+00:19.968  render           | Saved: 'C:\Users\d00944037\workspace\HoloCard\docs\analysis\_probe_tmp.exr'
+00:21.203  render           | Saved: 'C:\Users\d00944037\workspace\HoloCard\docs\analysis\_probe_tmp.exr'
+PROBED 纹理坐标.003.Generated [0.259766, 0.518555, 0.5]
+PROBED 映射.003.Vector [0.699219, 0.518555, 0.5]
+PROBED 沃罗诺伊纹理.Position [0.699219, 0.518555, 0.5]
+DONE docs/analysis/probe_密集镭射_coords.json
+Blender 5.2.3 LTS (hash e13b728c6880 built 2026-10-22 01:37:16)
+
+Blender quit

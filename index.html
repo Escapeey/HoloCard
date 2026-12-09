@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>镭射卡生成器 · HoloCard</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "./js/vendor/three.module.js",
+    "three/addons/": "./js/vendor/addons/"
+  }
+}
+</script>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <h1>镭射卡生成器</h1>
+  </div>
+  <div class="topbar-right">
+    <button type="button" class="theme-toggle" id="themeToggle" title="切换深色模式（D）" aria-label="切换深色模式">
+      <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+      <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+    </button>
+    <span class="badge" id="versionBadge">v0.0.1</span>
+  </div>
+</header>
+
+<main class="layout">
+  <aside class="controls">
+    <section class="panel">
+      <h2>① 图片来源</h2>
+      <p class="hint">点击内置素材一键载入「图片 A + 图片 B」（B 取下一张），或分别为两个槽位上传本地图片 / 选择内置素材。</p>
+      <div class="preset-grid" id="presetGrid"></div>
+
+      <div class="slots">
+        <div class="slot">
+          <div class="slot-head"><strong>图片 A</strong><span class="slot-name" id="aName">（未设置）</span></div>
+          <div class="slot-prev"><img id="aPreview" hidden alt="图片 A 预览"></div>
+          <div class="row">
+            <label class="btn upload">上传<input type="file" id="aFile" accept="image/*" hidden></label>
+            <select id="aPreset" aria-label="图片 A 内置素材"></select>
+          </div>
+        </div>
+        <div class="slot">
+          <div class="slot-head"><strong>图片 B</strong><span class="slot-name" id="bName">（未设置 = 同图片 A）</span></div>
+          <div class="slot-prev"><img id="bPreview" hidden alt="图片 B 预览"></div>
+          <div class="row">
+            <label class="btn upload">上传<input type="file" id="bFile" accept="image/*" hidden></label>
+            <select id="bPreset" aria-label="图片 B 内置素材"></select>
+            <button class="btn ghost" id="clearB" type="button">清除</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>② 参数</h2>
+      <div class="field">
+        <label for="effect">镭射效果</label>
+        <select id="effect">
+          <option value="twin">双面闪卡（双面闪卡.blend）</option>
+          <option value="dense">密集镭射（密集镭射.blend）</option>
+        </select>
+        <div class="hint" id="effectInfo">—</div>
+      </div>
+      <div class="field row2">
+        <div>
+          <label for="background">背景</label>
+          <select id="background">
+            <option value="dark">深灰</option>
+            <option value="light">浅色</option>
+            <option value="transparent">透明</option>
+          </select>
+        </div>
+        <div>
+          <label for="sway">视角</label>
+          <select id="sway">
+            <option value="auto">自动摆动</option>
+            <option value="pointer">跟随鼠标</option>
+            <option value="fixed">固定正视</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label for="fit">图片适配</label>
+        <select id="fit">
+          <option value="stretch">铺满卡面（.blend 原样）</option>
+          <option value="cover">居中裁切（保持比例）</option>
+        </select>
+        <div class="hint">.blend 把整张图铺到卡面；上传比例不同的图片时可改用居中裁切。</div>
+      </div>
+      <div class="field">
+        <label for="emission">发光强度 <output id="emissionVal">4.5</output></label>
+        <input type="range" id="emission" min="0" max="8" step="0.1" value="4.5">
+        <div class="hint">对应 Blender 原理化 BSDF 的 Emission Strength（默认取 .blend 原值）。</div>
+      </div>
+      <div class="field">
+        <label for="glare">辉光强度 <output id="glareVal">1.00</output></label>
+        <input type="range" id="glare" min="0" max="2" step="0.05" value="1">
+        <div class="hint">合成器眩光节点 Strength 的倍率（1.00 = .blend 原值）。</div>
+      </div>
+      <details class="advanced">
+        <summary>高级设置</summary>
+        <div class="field">
+          <label for="exposure">曝光（EV） <output id="exposureVal">0.00</output></label>
+          <input type="range" id="exposure" min="-2" max="2" step="0.05" value="0">
+          <div class="hint">对应 Blender 场景视图变换的 Exposure。</div>
+        </div>
+      </details>
+      <button class="btn primary" id="generateBtn" type="button">生成镭射卡</button>
+    </section>
+  </aside>
+
+  <section class="output">
+    <div class="output-head">
+      <div class="stats">
+        <span id="statEffect">—</span><span id="statSize">—</span><span id="statImages">—</span><span id="statTime">—</span>
+      </div>
+      <div class="output-actions">
+        <div class="seg" id="viewToggle">
+          <button type="button" class="seg-btn active" data-view="2d">2D 预览</button>
+          <button type="button" class="seg-btn" data-view="3d">3D 视图</button>
+        </div>
+        <button class="btn primary" id="downloadBtn" type="button" disabled>下载 PNG</button>
+      </div>
+    </div>
+    <div class="canvas-wrap" id="canvasWrap">
+      <canvas id="preview" hidden></canvas>
+      <div id="view3d" class="view3d" hidden></div>
+      <div class="placeholder" id="placeholder">请选择内置素材或上传图片</div>
+      <div class="view3d-bar" id="view3dBar" hidden>
+        <button class="btn tiny" id="resetViewBtn" type="button">重置视角</button>
+        <label class="chk"><input type="checkbox" id="autoRotate"> 自动旋转</label>
+        <span class="hint">拖拽旋转 · 滚轮缩放 · 右键平移</span>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <span>HoloCard <span id="footerVersion">v0.0.1</span></span>
+  <span class="hint">开发者:d00944037</span>
+</footer>
+
+<script src="js/agx_lut.js"></script>
+<script src="js/core.js"></script>
+<script src="js/render.js"></script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

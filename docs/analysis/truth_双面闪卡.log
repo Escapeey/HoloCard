@@ -1,0 +1,10 @@
+00:02.093  blend            | Read blend: "C:\Users\d00944037\workspace\HoloCard\双面闪卡.blend"
+00:19.593  render           | Saved: 'C:\Users\d00944037\workspace\HoloCard\docs\analysis\truth_双面闪卡.png'
+00:22.343  render           | Saved: 'C:\Users\d00944037\workspace\HoloCard\docs\analysis\truth_双面闪卡_front.png'
+PATCHED ['材质 <- 混合.003.Result', '材质.003 <- constant Base Color']
+WROTE C:\Users\d00944037\workspace\HoloCard\docs/analysis/truth_双面闪卡.png
+WROTE C:\Users\d00944037\workspace\HoloCard\docs/analysis/truth_双面闪卡_front.png
+DONE
+Blender 5.2.3 LTS (hash e13b728c6880 built 2026-10-22 01:37:16)
+
+Blender quit
