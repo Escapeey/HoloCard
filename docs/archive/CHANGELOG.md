@@ -29,7 +29,7 @@
 | 序 | 类型 | 短哈希 | 完整哈希 | 说明 |
 |---|---|---|---|---|
 | H1 | code | `a9f2fef` | `a9f2fef082964639496ad2416555192707179591` | feat: v0.4.0 预览「露脸」角度、手机布局与全屏预览、GitHub Pages 部署 |
-| H2 | docs | （H3 回填） | （H3 回填） | docs: v0.4.0 变更文档 + 开发者日志（六回溯点齐全） |
+| H2 | docs | `89d9b2f` | `89d9b2fd248301065cda92ed17aa48896a5db367` | docs: v0.4.0 变更文档 + 开发者日志（六回溯点齐全） |
 
 > 验证结论：`node test/validate.mjs` → ALL PASS（40 项）；`node test/pipeline.test.mjs` → ALL PASS（73 项）；
 > `node test/with-browser.mjs test/smoke.mjs test/capture_truth.mjs test/capture_probes.mjs test/capture_bandflip.mjs test/ui_upload.mjs test/capture_site.mjs test/model_render.mjs test/preview_angle.mjs test/mobile.mjs` → 全部 ALL PASS（146 项，真实 GPU）。
