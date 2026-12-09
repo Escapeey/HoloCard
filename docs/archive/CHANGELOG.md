@@ -5,6 +5,38 @@
 
 ---
 
+## v0.3.0 — 全息卡片：改名、预装模型、叠加特效（描金边）与视差 / 特效滑杆
+
+- **时间点**：2026-12-09 17:46 (+0800)
+- **变更文档（回溯点）**：[`docs/archive/version/v0-3-0.md`](version/v0-3-0.md)
+  - 含：改动原因 / 改动方案 / 最终改动方案 / 改动结果 / 遗留事项 / 风险点
+- **改动摘要**：按用户要求，「全息模型」改名「全息卡片」；新增预装模型（示例水晶 / 超级蒂安希，页面直接读 `model.json` + `card.glb` + 图层）；
+  全息卡片可叠加特效 —— 经典镭射 / 粉钻 / 翡翠极光 / 古金（参数取自 holo-card-studio 的 `effect.json`）与自写的冰晶 / 星云；
+  线描图只作特效输入，光带扫到主体时轮廓发亮（描金边）；新增特效与视差滑杆（默认描金边 1.8、扫光 1.2、主体深度 0.5）；
+  3D 自动旋转改为按真实时间走、图层加 mipmap、没有内容时收起 3D 画布。版本 → v0.3.0（中版本）。全量 240 项全过。
+
+### 回溯点文件路径
+
+| 类别 | 路径 |
+|---|---|
+| 特效 / 渲染 | `js/modelfx.js`、`js/render.js`、`js/view3d.js`、`js/app.js`、`index.html`、`css/style.css` |
+| 流水线 / 预装模型 | `pipeline/core.mjs`、`pipeline/build.mjs`、`pipeline/sample.mjs`、`tools/build-prebuilt.mjs`、`assets/models/`、`assets/model-sample/` |
+| 测试 | `test/model_render.mjs`、`test/pipeline.test.mjs`、`test/ui_upload.mjs`、`test/with-browser.mjs`、`docs/analysis/test_v0-3-0.log`、`docs/analysis/shots/model_*.png` |
+| 说明 | `README.md`、`docs/archive/version/v0-3-0.md`、`docs/archive/CHANGELOG.md` |
+
+### git commit 信息（本版本 commit 位置总结）
+
+| 序 | 类型 | 短哈希 | 完整哈希 | 说明 |
+|---|---|---|---|---|
+| H1 | code | `fe64045` | `fe640452b69eaab15a8671497dad6cff9e987089` | feat: v0.3.0 全息卡片：改名、预装模型、叠加特效（描金边）与视差 / 特效滑杆 |
+| H2 | docs | （H3 回填） | （H3 回填） | docs: v0.3.0 变更文档 + 开发者日志（六回溯点齐全） |
+
+> 验证结论：`node test/validate.mjs` → ALL PASS（40 项）；`node test/pipeline.test.mjs` → ALL PASS（73 项）；
+> `node test/with-browser.mjs test/smoke.mjs test/capture_truth.mjs test/capture_probes.mjs test/capture_bandflip.mjs test/ui_upload.mjs test/capture_site.mjs test/model_render.mjs` → 全部 ALL PASS（127 项，真实 GPU）。
+> 完整日志见 `docs/analysis/test_v0-3-0.log`。
+
+---
+
 ## v0.2.0 — 全息模型：四张图 → 分层景深卡模型（独立流水线 + 第三大类页签）
 
 - **时间点**：2026-12-09 15:55 (+0800)
