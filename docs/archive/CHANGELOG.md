@@ -30,7 +30,7 @@
 | 序 | 类型 | 短哈希 | 完整哈希 | 说明 |
 |---|---|---|---|---|
 | H1 | code | `a655e12` | `a655e121e03f74f6b255d4ff9f23b3eaff90b254` | fix: v0.1.1 玻璃碎片底图提亮 + 底图亮度滑杆 |
-| H2 | docs | `«H2»` | `«H2full»` | docs: v0.1.1 变更文档 + 开发者日志（六回溯点齐全） |
+| H2 | docs | `5a18dee` | `5a18dee0e4bf2e6ab3ab0fe70e9346ccd48e3246` | docs: v0.1.1 变更文档 + 开发者日志（六回溯点齐全） |
 | H3 | bookkeeping | 本条记录所在提交 | — | chore: 在 CHANGELOG 回填 v0.1.1 的 H2 哈希，闭合回溯链 |
 
 > 验证结论：`node test/validate.mjs` → ALL PASS（40 项）；`node test/with-browser.mjs test/smoke.mjs test/capture_truth.mjs test/capture_probes.mjs test/capture_bandflip.mjs test/ui_upload.mjs test/capture_site.mjs` → 全部 ALL PASS（81 项），合计 121 项。完整日志见 `docs/analysis/test_v0-1-1.log`。
