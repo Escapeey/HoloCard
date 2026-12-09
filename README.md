@@ -3,7 +3,7 @@
 输入图片（内置素材或用户上传），选择**效果大类**（双卡切换 / 单卡镭射）与**镭射效果**，在浏览器里实时生成随视角变化的镭射卡片。
 着色器节点图与合成器（眩光）忠实移植自 Blender 5.2 工程 `双面闪卡.blend` / `密集镭射.blend` / `玻璃碎片镭射.blend`，并用 Blender 渲染真值做逐像素、逐节点的交叉验证。
 
-当前版本：**v0.1.1**（v0.1.0：效果大类切换（双卡切换 / 单卡镭射）、新增单卡效果「玻璃碎片镭射」、双卡换图改为由镭射环带驱动 —— 环带扫到哪儿，图就在哪儿换；v0.1.1：玻璃碎片底图提亮 + 「底图亮度」滑杆；与 Blender 真值对照 121 项全过）
+当前版本：**v0.1.2**（v0.1.0：效果大类切换（双卡切换 / 单卡镭射）、新增单卡效果「玻璃碎片镭射」、双卡换图改为由镭射环带驱动 —— 环带扫到哪儿，图就在哪儿换；v0.1.1：玻璃碎片底图提亮 + 「底图亮度」滑杆；v0.1.2：页脚署名 Veyr、页面不再出现 blend 字样、去掉效果介绍；与 Blender 真值对照 123 项全过）
 
 ## 运行
 
@@ -61,10 +61,10 @@ URL 参数（分享 / 自动化）：`?mode=dual|single&preset=Claude&b=DeepSeek
 相位低于环带起点 → 图片 A；环带内 → 从 A 过渡到 B；高于环带终点 → 图片 B。分界线与环带同源，环带扫到哪儿图就在哪儿换。
 （真值对照与 `mask=1` 仍走 .blend 原版反射遮罩。）
 
-## 验证（`docs/analysis/test_v0-1-1.log`，121 项全过）
+## 验证（`docs/analysis/test_v0-1-2.log`，123 项全过）
 
 - `node test/validate.mjs`（40 项，纯 Node）：节点图参数逐项能在 `dump_*.txt` 里找到、Simple Star 冲激响应、AgX 查找表、GLSL 生成。
-- `node test/with-browser.mjs test/smoke.mjs test/capture_truth.mjs test/capture_probes.mjs test/capture_bandflip.mjs test/ui_upload.mjs test/capture_site.mjs`（81 项，无头 Chrome）：
+- `node test/with-browser.mjs test/smoke.mjs test/capture_truth.mjs test/capture_probes.mjs test/capture_bandflip.mjs test/ui_upload.mjs test/capture_site.mjs`（83 项，无头 Chrome）：
 
 | 对照（mean\|Δ\|/255） | 双面闪卡 | 密集镭射 | 玻璃碎片镭射 |
 |---|---|---|---|

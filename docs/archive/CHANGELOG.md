@@ -5,6 +5,38 @@
 
 ---
 
+## v0.1.2 — 页脚署名 Veyr + 页面去掉 blend 字样与效果介绍
+
+- **时间点**：2026-12-09 14:30 (+0800)
+- **变更文档（回溯点）**：[`docs/archive/version/v0-1-2.md`](version/v0-1-2.md)
+  - 含：改动原因 / 改动方案 / 最终改动方案 / 改动结果 / 遗留事项 / 风险点
+- **改动摘要**：按用户「改成 Veyr，还有，页面上不要出现blend字样，效果参数下不要介绍」。
+  页脚 → 「开发者:Veyr」；效果选项只留名称、删除效果下拉下方的介绍（`#effectInfo`）、各参数提示改成面向用户的说法（页面可见文字里 `blend` / `Blender` 都不再出现）。
+  渲染与算法零改动。版本 → v0.1.2（bugfix：文案）。
+
+### 回溯点文件路径
+
+| 类别 | 路径 |
+|---|---|
+| 页面 | `index.html`（页脚、效果选项、提示文案、删除 `#effectInfo`、版本徽章） |
+| 交互 | `js/app.js`（删除 `#effectInfo` 写入、发光强度提示、`VERSION`） |
+| 测试 | `test/capture_site.mjs`（页脚 / 无 blend 字样 / 无效果介绍）、`docs/analysis/test_v0-1-2.log` |
+| 留证 | `docs/analysis/shots/site_*.png` |
+| 说明 | `README.md`、`docs/archive/version/v0-1-2.md`、`docs/archive/CHANGELOG.md` |
+
+### git commit 信息（本版本 commit 位置总结）
+
+| 序 | 类型 | 短哈希 | 完整哈希 | 说明 |
+|---|---|---|---|---|
+| H1 | code | `225a755` | `225a7552e22e5706c59d50b10aef99d835211982` | fix: v0.1.2 页脚署名 Veyr + 页面去掉 blend 字样与效果介绍 |
+| H2 | docs | `«H2»` | `«H2full»` | docs: v0.1.2 变更文档 + 开发者日志（六回溯点齐全） |
+| H3 | bookkeeping | 本条记录所在提交 | — | chore: 在 CHANGELOG 回填 v0.1.2 的 H2 哈希，闭合回溯链 |
+
+> 验证结论：`node test/validate.mjs` → ALL PASS（40 项）；`node test/with-browser.mjs test/smoke.mjs test/capture_truth.mjs test/capture_probes.mjs test/capture_bandflip.mjs test/ui_upload.mjs test/capture_site.mjs` → 全部 ALL PASS（83 项），合计 123 项。完整日志见 `docs/analysis/test_v0-1-2.log`。
+> 新断言：页脚「开发者:Veyr」；页面可见文字不含 blend；效果参数下没有介绍文字。
+
+---
+
 ## v0.1.1 — 玻璃碎片底图提亮 + 「底图亮度」滑杆
 
 - **时间点**：2026-12-09 14:25 (+0800)
