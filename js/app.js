@@ -1,13 +1,14 @@
 /* app.js — 页面交互：双来源图片（内置素材 / 用户上传）、镭射效果、发光/辉光/曝光、2D 预览 / 3D 自由视角、PNG 导出；
- * 全息模型：四张图 → 模型（card.glb + layers/*.png + model.json），用最小的角色 / 图层绑定渲染器查看。 */
+ * 全息卡片：预装模型 / 四张图 → 模型（card.glb + layers/*.png + model.json），叠加特效（箔面 / 扫光 / 描金边 / 闪星），可调视差与特效参数。 */
 import { CardViewer, blendCamera, viewFromCamera } from "./view3d.js";
-import { buildModel, parseGlb, modelArchive } from "../pipeline/core.mjs";
+import { buildModel, parseGlb, modelArchive, DEFAULTS } from "../pipeline/core.mjs";
 
 (function () {
   "use strict";
   const core = window.HoloCore;
+  const MODEL_FX = window.HoloModelFx;
   const { HoloRenderer, orthoView, eyeFromAngles } = window.HoloRender;
-  const VERSION = "v0.2.0";
+  const VERSION = "v0.3.0";
   const THEME_KEY = "holocard-theme";
 
   // 内置素材（assets/presets/）。点击缩略图 = 载入图片 A，图片 B 取下一张（Claude → DeepSeek，与两个 .blend 的默认配对一致）
@@ -24,17 +25,25 @@ import { buildModel, parseGlb, modelArchive } from "../pipeline/core.mjs";
   const ASSET = "assets/presets/";
   const MAX_SAMPLE_SIDE = 4096; // 贴图分辨率上限（性能护栏）
   const EYE_DIST = 6; // 2D 预览虚拟视点到卡片中心的距离（卡片半宽 = 1）
-  const MODEL_EYE_DIST = 14; // 全息模型（卡高 9.45）2D 预览的虚拟视点距离
+  const MODEL_EYE_DIST = 14; // 全息卡片（卡高 9.45）2D 预览的虚拟视点距离
   const MAX_DPR = 2;
   const EXPORT = { w: 1620, h: 2880 }; // 下载 PNG 的画幅
   const LAYER_LABEL = { background: "背景", subject: "主体", text: "文字", lineart: "线描图" };
-  const SAMPLE_DIR = "assets/model-sample/source/";
+  const MODEL_DIR = "assets/models/";
+  const MODEL_GAINS = { line: 1.8, sweep: 1.2, spark: 1, bloom: 1 }; // 特效各滑杆的默认值（描金边 / 扫光按用户要求调高）
 
   const $ = (id) => document.getElementById(id);
   const state = {
     a: null, b: null, aLabel: "", bLabel: "",
-    mode: "dual", // 大类：dual 双卡切换（A/B 两张图随视角换图）| single 单卡镭射（一张图 + 镭射效果）| model 全息模型（四张图 → 分层景深卡模型）
-    model: { inputs: { background: null, subject: null, text: null, lineart: null }, built: null, error: null },
+    mode: "dual", // 大类：dual 双卡切换（A/B 两张图随视角换图）| single 单卡镭射（一张图 + 镭射效果）| model 全息卡片（预装模型 / 四张图 → 分层景深卡模型 + 特效）
+    model: {
+      inputs: { background: null, subject: null, text: null, lineart: null }, built: null, error: null, source: null, sourceId: null,
+      // 特效与视差参数（与模型分开：模型里没有「怎么闪」的信息）
+      params: {
+        effect: "classic-holo", foil: 0.65, ...MODEL_GAINS,
+        parallax: { ...DEFAULTS.parallax }, safeArea: { scale: DEFAULTS.safeArea.scale, offset: [...DEFAULTS.safeArea.offset] },
+      },
+    },
     effect: "twin", background: "dark", sway: "auto", fit: "stretch",
     emission: core.EFFECTS.twin.emission, base: core.EFFECTS.glass.base, glare: 1, exposure: 0,
     activePreset: null,
@@ -124,7 +133,7 @@ import { buildModel, parseGlb, modelArchive } from "../pipeline/core.mjs";
   }
 
   function updatePresetTags() {
-    document.querySelectorAll(".preset").forEach((el) => {
+    document.querySelectorAll("#presetGrid .preset").forEach((el) => { // 只管镭射大类的内置素材；全息卡片的预装模型在 #modelPresets
       const id = el.dataset.id;
       el.classList.toggle("active", state.a && state.a.presetId === id);
       el.querySelector('[data-slot="a"]').hidden = !(state.a && state.a.presetId === id);
@@ -165,7 +174,8 @@ import { buildModel, parseGlb, modelArchive } from "../pipeline/core.mjs";
       truth: !!(f && f.truth),
       probe: f && f.probe ? f.probe : 0,
       maskMode: f && f.maskMode != null ? f.maskMode : undefined, // 自动化：1 = 强制 Blender 原版反射遮罩
-      modelDebug: f && f.modelDebug ? f.modelDebug : 0, // 自动化：模型调试输出（1 主体遮罩 / 2 文字遮罩 / 3 背景 / 4 线描墨线）
+      modelDebug: f && f.modelDebug ? f.modelDebug : 0, // 自动化：模型调试输出（1 主体遮罩 / 2 文字遮罩 / 3 背景 / 4 线描墨线 / 5 主体采样坐标 / 6 描金边 / 7 扫光）
+      time: f ? 0 : (performance.now() - state.t0) / 1000, // 特效里的流动 / 闪烁；自动化机位固定为 0
     };
   }
 
@@ -205,9 +215,8 @@ import { buildModel, parseGlb, modelArchive } from "../pipeline/core.mjs";
 
   function generate() {
     if (glError) { showPlaceholder(glError); return; }
-    if (state.mode === "model") return buildModelNow();
+    if (state.mode === "model") return state.model.source === "prebuilt" && state.model.built ? presentModel(state.model.built) : buildModelNow();
     if (!state.a) { showPlaceholder("请选择内置素材或上传图片"); return; }
-    $("placeholder").hidden = true;
     const t0 = performance.now();
     if (state.viewMode === "2d") draw2d();
     else if (viewer) viewer._renderOnce();
@@ -219,18 +228,27 @@ import { buildModel, parseGlb, modelArchive } from "../pipeline/core.mjs";
     $("statImages").textContent = state.mode === "single" ? `图片 ${state.aLabel || "—"}` : `A ${state.aLabel || "—"} · B ${state.bLabel || "同 A"}`;
     $("statTime").textContent = `${ms} ms`;
     $("downloadBtn").disabled = false;
-    $("preview").hidden = state.viewMode !== "2d";
+    showStage();
     startLoop();
     if (autoView3d) { autoView3d = false; setViewMode("3d"); }
   }
 
+  /** 按当前状态决定显示哪一块：2D 画布 / 3D 视图 / 占位提示。没有内容时两块画布都收起（否则 3D 画布会留着上一张卡的残影）。 */
+  function showStage() {
+    const has = !glError && (state.mode === "model" ? !!state.model.built : !!state.a);
+    const is3d = state.viewMode === "3d";
+    $("preview").hidden = is3d || !has;
+    $("view3d").hidden = !is3d || !has;
+    $("placeholder").hidden = has;
+    if (viewer) viewer.setActive(is3d && has);
+  }
+
   function showPlaceholder(msg) {
-    $("placeholder").hidden = false;
     $("placeholder").textContent = msg;
-    $("preview").hidden = true;
     $("downloadBtn").disabled = true;
     $("downloadModelBtn").disabled = true;
     $("statEffect").textContent = $("statSize").textContent = $("statImages").textContent = $("statTime").textContent = "—";
+    showStage();
   }
 
   function applyParams() {
@@ -258,8 +276,55 @@ import { buildModel, parseGlb, modelArchive } from "../pipeline/core.mjs";
     applyParams();
   }
 
-  // ---------- 全息模型：四张图 → 模型三件套 ----------
+  // ---------- 全息卡片：预装模型 / 四张图 → 模型三件套 + 特效参数 ----------
   const modelView = (built) => ({ primitives: parseGlb(built.glb).primitives, layers: built.layers, modelJson: built.modelJson });
+  const copyParams = (mj) => ({ parallax: { ...mj.parallax }, safeArea: { scale: mj.safeArea.scale, offset: [...mj.safeArea.offset] } });
+  const modelFxView = () => { const p = state.model.params; return { effect: p.effect, foil: p.foil, line: p.line, sweep: p.sweep, spark: p.spark, bloom: p.bloom }; };
+  const statModel = () => `全息卡片 · ${MODEL_FX.get(state.model.params.effect).name}`;
+  // 滑杆：[id, 读参数, 写参数, 小数位]
+  const MODEL_SLIDERS = [
+    ["modelFoil", (p) => p.foil, (p, v) => { p.foil = v; }, 2],
+    ["modelLine", (p) => p.line, (p, v) => { p.line = v; }, 2],
+    ["modelSweep", (p) => p.sweep, (p, v) => { p.sweep = v; }, 2],
+    ["modelSpark", (p) => p.spark, (p, v) => { p.spark = v; }, 2],
+    ["modelBloom", (p) => p.bloom, (p, v) => { p.bloom = v; }, 2],
+    ["modelSubjectDepth", (p) => p.parallax.subjectDepth, (p, v) => { p.parallax.subjectDepth = v; }, 2],
+    ["modelBackgroundDepth", (p) => p.parallax.backgroundDepth, (p, v) => { p.parallax.backgroundDepth = v; }, 2],
+    ["modelSubjectScale", (p) => p.parallax.subjectScale, (p, v) => { p.parallax.subjectScale = v; }, 2],
+    ["modelSafeX", (p) => p.safeArea.offset[0], (p, v) => { p.safeArea.offset[0] = v; }, 3],
+    ["modelSafeY", (p) => p.safeArea.offset[1], (p, v) => { p.safeArea.offset[1] = v; }, 3],
+  ];
+
+  function syncModelSliders() {
+    const p = state.model.params;
+    for (const [id, get, , digits] of MODEL_SLIDERS) {
+      const el = $(id);
+      el.value = get(p);
+      $(id + "Val").textContent = (+el.value).toFixed(digits);
+      paintRange(el);
+    }
+    $("modelEffect").value = p.effect;
+  }
+
+  /** 把参数写回模型（下载时随 model.json 一起带走）并刷新画面。 */
+  function applyModelParams() {
+    const M = state.model, p = M.params;
+    if (M.built) { M.built.modelJson.parallax = { ...p.parallax }; M.built.modelJson.safeArea = { scale: p.safeArea.scale, offset: [...p.safeArea.offset] }; }
+    if (renderer2d) renderer2d.setModelParams(modelFxView());
+    if (viewer) viewer.setModelParams(modelFxView());
+    if (state.mode !== "model") return;
+    if (M.built) $("statEffect").textContent = statModel();
+    if (state.viewMode === "2d") draw2d(); else if (viewer) viewer._renderOnce();
+  }
+
+  function resetModelParams() {
+    const M = state.model, p = M.params;
+    if (M.built) Object.assign(p, copyParams(M.built.defaults));
+    p.foil = MODEL_FX.get(p.effect).intensity;
+    Object.assign(p, MODEL_GAINS);
+    syncModelSliders();
+    applyModelParams();
+  }
 
   function loadLayer(src) {
     return loadImage(src).then((img) => {
@@ -279,6 +344,49 @@ import { buildModel, parseGlb, modelArchive } from "../pipeline/core.mjs";
     else { prev.hidden = true; prev.removeAttribute("src"); nameEl.textContent = name === "lineart" ? "（从主体推导）" : "（未设置）"; }
   }
 
+  function markPreset() {
+    const id = state.model.source === "prebuilt" ? state.model.sourceId : null;
+    document.querySelectorAll("#modelPresets .preset").forEach((b) => b.classList.toggle("active", b.dataset.model === id));
+  }
+
+  function dropModel() {
+    const M = state.model;
+    M.built = null; M.source = null; M.sourceId = null;
+    if (renderer2d) renderer2d.clearModel();
+    if (viewer) viewer.clearModel();
+    $("modelNote").textContent = "";
+    markPreset();
+  }
+
+  /** 把一个模型（预装的或刚构建的）装上渲染器：视差 / 安全区取自它的 model.json，滑杆同步。 */
+  function presentModel(built, source, sourceId, ms) {
+    const M = state.model;
+    if (glError) { showPlaceholder(glError); return; }
+    M.built = built; M.error = null;
+    if (source) { M.source = source; M.sourceId = sourceId || null; }
+    built.defaults = built.defaults || copyParams(built.modelJson);
+    Object.assign(M.params, copyParams(built.modelJson));
+    const view = modelView(built);
+    renderer2d.setModel(view);
+    renderer2d.setModelParams(modelFxView());
+    if (viewer) { viewer.setModel(view); viewer.setModelParams(modelFxView()); }
+    syncModelSliders();
+    markPreset();
+    $("modelNote").textContent = built.notes.join("；");
+    if (state.viewMode === "2d") draw2d();
+    else if (viewer) viewer._renderOnce();
+    const c = state.viewMode === "2d" ? $("preview") : viewer.canvas;
+    $("statEffect").textContent = statModel();
+    $("statSize").textContent = `画布 ${c.width}×${c.height}`;
+    $("statImages").textContent = `图层 ${built.modelJson.size.join("×")} · 4 张`;
+    $("statTime").textContent = `${ms || 0} ms`;
+    $("downloadBtn").disabled = false;
+    $("downloadModelBtn").disabled = false;
+    showStage();
+    startLoop();
+    if (autoView3d) { autoView3d = false; setViewMode("3d"); }
+  }
+
   async function buildModelNow() {
     const M = state.model;
     if (glError) { showPlaceholder(glError); return; }
@@ -290,44 +398,77 @@ import { buildModel, parseGlb, modelArchive } from "../pipeline/core.mjs";
     await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0))); // 先让「正在构建」画出来
     const t0 = performance.now();
     try {
-      const manifest = { id: "holo-model", title: "全息卡模型", source: { background: "背景.png", subject: "主体.png", text: { file: "文字.png", convert: $("textConvert").value } } };
+      const manifest = { id: "holo-card", title: "全息卡片", source: { background: "背景.png", subject: "主体.png", text: { file: "文字.png", convert: $("textConvert").value } } };
       const built = buildModel(M.inputs, manifest); // 尺寸不一致 / 主体是假抠图 / 线描图不是白底墨线 → 这里抛错，不产出坏卡
-      const view = modelView(built);
-      M.built = built; M.error = null;
-      renderer2d.setModel(view);
-      if (viewer) viewer.setModel(view);
-      $("modelNote").textContent = built.notes.join("；");
-      $("placeholder").hidden = true;
-      if (state.viewMode === "2d") draw2d();
-      else if (viewer) viewer._renderOnce();
-      const c = state.viewMode === "2d" ? $("preview") : viewer.canvas;
-      $("statEffect").textContent = "模型 全息卡";
-      $("statSize").textContent = `画布 ${c.width}×${c.height}`;
-      $("statImages").textContent = `图层 ${built.modelJson.size.join("×")} · 4 张`;
-      $("statTime").textContent = `${(performance.now() - t0).toFixed(0)} ms`;
-      $("downloadBtn").disabled = false;
-      $("downloadModelBtn").disabled = false;
-      $("preview").hidden = state.viewMode !== "2d";
-      startLoop();
-      if (autoView3d) { autoView3d = false; setViewMode("3d"); }
+      presentModel(built, "inputs", null, (performance.now() - t0).toFixed(0));
     } catch (e) {
-      M.built = null; M.error = e.message;
-      if (renderer2d) renderer2d.clearModel();
-      if (viewer) viewer.clearModel();
-      $("modelNote").textContent = "";
+      dropModel();
+      M.error = e.message;
       showPlaceholder("构建失败：" + e.message);
     }
   }
 
-  async function loadSampleModel() {
+  /** 预装模型：直接读 assets/models/<id>/ 的 model.json + card.glb + layers/*.png（不重新构建；原始 PNG 字节留着，下载时原样带走）。 */
+  async function loadPrebuilt(id) {
+    const M = state.model;
+    if (glError) { showPlaceholder(glError); return; }
+    const base = MODEL_DIR + id + "/";
+    $("placeholder").hidden = false;
+    $("placeholder").textContent = "正在载入模型…";
+    $("downloadModelBtn").disabled = true;
+    const t0 = performance.now();
     try {
-      const files = ["背景.png", "主体.png", "文字.png"];
-      const imgs = await Promise.all(files.map((f) => loadLayer(SAMPLE_DIR + f)));
-      ["background", "subject", "text"].forEach((n, i) => setLayer(n, imgs[i], files[i] + " · 示例", SAMPLE_DIR + files[i]));
-      setLayer("lineart", null);
-      $("textConvert").value = "luminanceAlpha";
-      await generate();
-    } catch (e) { showPlaceholder(e.message); }
+      const mj = await (await fetch(base + "model.json")).json();
+      const names = Object.keys(mj.layers);
+      const get = (file) => fetch(base + file).then((r) => { if (!r.ok) throw new Error(`${file} ${r.status}`); return r.arrayBuffer(); });
+      const [glb, ...bufs] = await Promise.all([get(mj.geometry.file), ...names.map((n) => get(mj.layers[n]))]);
+      const imgs = await Promise.all(bufs.map((buf) => {
+        const url = URL.createObjectURL(new Blob([buf], { type: "image/png" }));
+        return loadLayer(url).finally(() => URL.revokeObjectURL(url));
+      }));
+      const layers = {}, layerFiles = {};
+      names.forEach((n, i) => { layers[n] = imgs[i]; layerFiles[n] = new Uint8Array(bufs[i]); });
+      for (const n of Object.keys(LAYER_LABEL)) setLayer(n, null);
+      presentModel({ glb: new Uint8Array(glb), layers, layerFiles, modelJson: mj, notes: [`预装模型：${mj.title || id}`] }, "prebuilt", id, (performance.now() - t0).toFixed(0));
+    } catch (e) {
+      dropModel();
+      M.error = e.message;
+      showPlaceholder("预装模型载入失败：" + e.message);
+    }
+  }
+
+  async function buildModelPresets() {
+    const grid = $("modelPresets");
+    try {
+      const idx = await (await fetch(MODEL_DIR + "index.json")).json();
+      for (const m of idx.models || []) {
+        const btn = document.createElement("button");
+        btn.className = "preset"; btn.type = "button"; btn.dataset.model = m.id;
+        const img = document.createElement("img");
+        img.src = MODEL_DIR + m.thumb; img.alt = m.title; img.loading = "lazy";
+        const span = document.createElement("span");
+        span.textContent = m.title;
+        btn.append(img, span);
+        btn.addEventListener("click", () => loadPrebuilt(m.id));
+        grid.appendChild(btn);
+      }
+    } catch (e) { /* 没有预装模型清单就不显示 */ }
+  }
+
+  function buildModelEffectSelect() {
+    const sel = $("modelEffect");
+    for (const e of MODEL_FX.EFFECTS) {
+      const o = document.createElement("option");
+      o.value = e.id; o.textContent = e.name;
+      sel.appendChild(o);
+    }
+    sel.addEventListener("change", () => {
+      const p = state.model.params;
+      p.effect = sel.value;
+      p.foil = MODEL_FX.get(p.effect).intensity;
+      syncModelSliders();
+      applyModelParams();
+    });
   }
 
   async function browserDeflate(bytes) {
@@ -340,11 +481,11 @@ import { buildModel, parseGlb, modelArchive } from "../pipeline/core.mjs";
     if (!built) return;
     const zip = await modelArchive(built, browserDeflate);
     const url = URL.createObjectURL(new Blob([zip], { type: "application/zip" }));
-    triggerDownload(url, `holo-model-${built.modelJson.size.join("x")}.zip`);
+    triggerDownload(url, `holo-card-${built.modelJson.size.join("x")}.zip`);
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
-  // ---------- 大类：双卡切换 / 单卡镭射 / 全息模型 ----------
+  // ---------- 大类：双卡切换 / 单卡镭射 / 全息卡片 ----------
   function setMode(mode, silent) {
     state.mode = mode === "single" ? "single" : mode === "model" ? "model" : "dual";
     const single = state.mode === "single", model = state.mode === "model";
@@ -363,9 +504,9 @@ import { buildModel, parseGlb, modelArchive } from "../pipeline/core.mjs";
     for (const opt of sel.options) opt.hidden = !(opt.dataset.modes || "").split(" ").includes(state.mode);
     if (!model && sel.selectedOptions[0] && sel.selectedOptions[0].hidden) { state.effect = "twin"; sel.value = "twin"; } // 该大类没有的效果回落到彩虹镭射
     if (model) {
-      // 模型与镭射卡共用一个渲染器：切到模型时把已构建的模型装上去，没有就清空
+      // 模型与镭射卡共用一个渲染器：切到全息卡片时把已载入的模型装上去，没有就清空
       if (state.model.built) { const v = modelView(state.model.built); if (renderer2d) renderer2d.setModel(v); if (viewer) viewer.setModel(v); }
-      else { if (renderer2d) renderer2d.clearModel(); if (viewer) viewer.clearModel(); showPlaceholder("请上传背景、主体、文字三张图，或载入示例"); }
+      else { if (renderer2d) renderer2d.clearModel(); if (viewer) viewer.clearModel(); showPlaceholder("请选择预装模型，或上传背景、主体、文字三张图"); }
     } else {
       if (renderer2d) renderer2d.clearModel();
       if (viewer) viewer.clearModel();
@@ -381,13 +522,10 @@ import { buildModel, parseGlb, modelArchive } from "../pipeline/core.mjs";
     document.querySelectorAll("#viewToggle .seg-btn").forEach((b) => b.classList.toggle("active", b.dataset.view === mode));
     const is3d = mode === "3d";
     const isModel = state.mode === "model";
-    const ready = isModel ? !!state.model.built : !!state.a;
     $("view3dBar").hidden = !is3d;
     if (is3d) {
       cancelAnimationFrame(raf); raf = 0;
-      $("preview").hidden = true;
-      $("view3d").hidden = false;
-      if (glError) { $("placeholder").hidden = false; return; }
+      if (glError) { showPlaceholder(glError); return; }
       if (!viewer) {
         try {
           viewer = new CardViewer($("view3d"));
@@ -397,14 +535,11 @@ import { buildModel, parseGlb, modelArchive } from "../pipeline/core.mjs";
           else { if (state.a) viewer.setImage("a", state.a); if (state.b) viewer.setImage("b", state.b); }
         } catch (e) { glError = e.message; showPlaceholder(glError); return; }
       }
-      viewer.setActive(true);
       viewer.setAutoRotate($("autoRotate").checked);
-      if (ready) $("placeholder").hidden = true; else $("placeholder").hidden = false;
+      showStage();
     } else {
-      if (viewer) viewer.setActive(false);
-      $("view3d").hidden = true;
-      if (renderer2d && renderer2d.hasContent()) { $("placeholder").hidden = true; $("preview").hidden = false; draw2d(); startLoop(); }
-      else { $("preview").hidden = true; $("placeholder").hidden = false; }
+      showStage();
+      if (renderer2d && renderer2d.hasContent()) { draw2d(); startLoop(); }
     }
   }
 
@@ -458,13 +593,14 @@ import { buildModel, parseGlb, modelArchive } from "../pipeline/core.mjs";
     });
   }
 
-  /** 全息模型的图层槽位：上传后登记，凑齐背景 / 主体 / 文字就构建。 */
+  /** 全息卡片的图层槽位：上传后登记，凑齐背景 / 主体 / 文字就构建（开始上传即卸掉预装模型，改为自己搭）。 */
   function bindLayerUpload(name) {
     $(name + "File").addEventListener("change", async (ev) => {
       const file = ev.target.files && ev.target.files[0];
       if (!file) return;
       const url = URL.createObjectURL(file);
       try {
+        if (state.model.source === "prebuilt") dropModel();
         setLayer(name, await loadLayer(url), file.name + " · 上传", url);
         generate();
       } catch (e) { showPlaceholder(e.message); }
@@ -510,9 +646,20 @@ import { buildModel, parseGlb, modelArchive } from "../pipeline/core.mjs";
     $("downloadBtn").addEventListener("click", download);
     for (const name of Object.keys(LAYER_LABEL)) bindLayerUpload(name);
     $("clearLineart").addEventListener("click", () => { setLayer("lineart", null); generate(); });
-    $("sampleModelBtn").addEventListener("click", loadSampleModel);
+    buildModelPresets();
+    buildModelEffectSelect();
+    for (const [id, , set] of MODEL_SLIDERS) {
+      $(id).addEventListener("input", (e) => {
+        set(state.model.params, +e.target.value);
+        $(id + "Val").textContent = (+e.target.value).toFixed(MODEL_SLIDERS.find((s) => s[0] === id)[3]);
+        paintRange(e.target);
+        applyModelParams();
+      });
+    }
+    syncModelSliders();
     $("buildModelBtn").addEventListener("click", generate);
     $("downloadModelBtn").addEventListener("click", downloadModel);
+    $("resetModelBtn").addEventListener("click", resetModelParams);
     $("textConvert").addEventListener("change", generate);
     $("modelBackground").addEventListener("change", (e) => { state.background = e.target.value; $("background").value = state.background; applyParams(); draw2d(); });
     document.querySelectorAll("#viewToggle .seg-btn").forEach((b) => b.addEventListener("click", () => setViewMode(b.dataset.view)));
@@ -584,10 +731,24 @@ import { buildModel, parseGlb, modelArchive } from "../pipeline/core.mjs";
       state,
       get renderer() { return renderer2d; },
       get viewer() { return viewer; },
-      generate, setViewMode, setMode, draw2d, view2d, buildModelNow, loadSampleModel,
+      generate, setViewMode, setMode, draw2d, view2d, buildModelNow, loadPrebuilt,
       setFixed(v) { state.fixed = v; },
-      /** 自动化：模型的调试输出（0 合成 / 1 主体遮罩 / 2 文字遮罩 / 3 背景 / 4 线描墨线）。 */
+      /** 自动化：模型的调试输出（0 合成 / 1 主体遮罩 / 2 文字遮罩 / 3 背景 / 4 线描墨线 / 5 主体采样坐标 / 6 描金边 / 7 扫光）。 */
       setModelDebug(n) { state.fixed = Object.assign({ yaw: 0, pitch: 0, dist: 0, scale: 0, w: 0, h: 0 }, state.fixed || {}, { modelDebug: n }); },
+      /** 自动化：直接改特效 / 视差参数（等同拖滑杆），可传 { effect, foil, line, sweep, spark, bloom, subjectDepth, backgroundDepth, subjectScale, safeScale, safeX, safeY }。 */
+      setModelParams(o) {
+        const p = state.model.params;
+        if (o.effect != null) { p.effect = o.effect; p.foil = MODEL_FX.get(o.effect).intensity; }
+        for (const k of ["foil", "line", "sweep", "spark", "bloom"]) if (o[k] != null) p[k] = +o[k];
+        if (o.subjectDepth != null) p.parallax.subjectDepth = +o.subjectDepth;
+        if (o.backgroundDepth != null) p.parallax.backgroundDepth = +o.backgroundDepth;
+        if (o.subjectScale != null) p.parallax.subjectScale = +o.subjectScale;
+        if (o.safeScale != null) p.safeArea.scale = +o.safeScale;
+        if (o.safeX != null) p.safeArea.offset[0] = +o.safeX;
+        if (o.safeY != null) p.safeArea.offset[1] = +o.safeY;
+        syncModelSliders();
+        applyModelParams();
+      },
       /** 自动化：「下载模型」产出的 ZIP（base64），不触发下载。 */
       async modelZip() {
         const zip = await modelArchive(state.model.built, browserDeflate);
@@ -615,7 +776,11 @@ import { buildModel, parseGlb, modelArchive } from "../pipeline/core.mjs";
     } else if (q.get("auto")) {
       selectPreset(PRESETS[0]);
     }
-    if (state.mode === "model" && q.get("sample")) loadSampleModel();
+    if (state.mode === "model") {
+      if (q.get("fx")) { state.model.params.effect = MODEL_FX.get(q.get("fx")).id; state.model.params.foil = MODEL_FX.get(q.get("fx")).intensity; syncModelSliders(); }
+      const modelId = q.get("model") || (q.get("sample") ? "model-sample" : "");
+      if (modelId) loadPrebuilt(modelId);
+    }
   }
 
   document.addEventListener("DOMContentLoaded", init);

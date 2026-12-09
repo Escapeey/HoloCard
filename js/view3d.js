@@ -50,6 +50,8 @@ export class CardViewer {
     this.renderer = new window.HoloRender.HoloRenderer(this.canvas);
     this.active = false;
     this._raf = 0;
+    this._t0 = performance.now();
+    this._last = performance.now();
 
     this.camera = new THREE.PerspectiveCamera(35, 1, 0.1, 200);
     this.camera.position.copy(DEFAULT_DIR).multiplyScalar(8);
@@ -75,13 +77,14 @@ export class CardViewer {
   setImage(slot, source) { this.renderer.setImage(slot, source); if (this.active) this._renderOnce(); }
   clearImage(slot) { this.renderer.clearImage(slot); if (this.active) this._renderOnce(); }
   setParams(p) { this.renderer.setParams(p); if (this.active) this._renderOnce(); }
-  /** 全息卡模型（见 render.js 的 HoloRenderer.setModel）。 */
+  /** 全息卡片（见 render.js 的 HoloRenderer.setModel / setModelParams）。 */
   setModel(model) {
     this.renderer.setModel(model);
     this._frame(!this._hasFramed);
     this._hasFramed = true;
     if (this.active) this._renderOnce();
   }
+  setModelParams(p) { this.renderer.setModelParams(p); if (this.active) this._renderOnce(); }
   clearModel() { this.renderer.clearModel(); if (this.active) this._renderOnce(); }
 
   // ---------- 相机 ----------
@@ -105,8 +108,10 @@ export class CardViewer {
 
   // ---------- 生命周期 ----------
   setActive(on) {
-    this.active = !!on;
-    if (this.active) { this.resize(); this._loop(); }
+    on = !!on;
+    if (this.active === on) return; // 幂等：重复调用不会叠出第二条渲染循环
+    this.active = on;
+    if (on) { this._last = performance.now(); this.resize(); this._loop(); }
     else { cancelAnimationFrame(this._raf); this._raf = 0; }
   }
 
@@ -123,13 +128,19 @@ export class CardViewer {
 
   _renderOnce() {
     if (!this.renderer.hasContent()) return;
-    this.renderer.render(viewFromCamera(this.camera, this.canvas.height));
+    const v = viewFromCamera(this.camera, this.canvas.height);
+    v.time = (performance.now() - this._t0) / 1000; // 特效里的流动 / 闪烁用
+    this.renderer.render(v);
   }
 
   _loop() {
     if (!this.active) return;
     this._raf = requestAnimationFrame(() => this._loop());
-    this.controls.update();
+    // 自动旋转按真实时间走（OrbitControls.update(deltaTime)），不按帧数走：帧率波动时转速不变，画面不抖
+    const now = performance.now();
+    const dt = Math.min(0.1, (now - this._last) / 1000); // 封顶 0.1 秒，免得切回标签页时跳一大步
+    this._last = now;
+    this.controls.update(dt);
     this._renderOnce();
   }
 

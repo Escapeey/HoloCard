@@ -1,4 +1,4 @@
-/* pipeline.test.mjs — 全息模型流水线（纯 Node，无浏览器）：清单、图层登记、校验、几何、GLB、视差、一条命令、打包。
+/* pipeline.test.mjs — 全息卡片流水线（纯 Node，无浏览器）：清单、图层登记、校验、几何、GLB、视差、一条命令、打包、预装模型。
  * 运行: node test/pipeline.test.mjs
  */
 import fs from "node:fs";
@@ -23,7 +23,7 @@ const clone = C.cloneImage;
 // ---------- A. 清单 ----------
 console.log("## 清单");
 check("最小清单：id / 必填图层 / 默认参数", manifest.id === "model-sample" && !!manifest.source.background && !!manifest.source.subject && !!manifest.source.text && manifest.source.lineart.derive === "edges");
-check("默认参数 = 超级蒂安希取值", JSON.stringify(manifest.parallax) === JSON.stringify({ subjectScale: 1.25, subjectDepth: 0.4, backgroundDepth: -0.1 }) && JSON.stringify(manifest.safeArea) === JSON.stringify({ scale: 1.12, offset: [-0.06, -0.085] }));
+check("默认视差 {1.25, 0.5, −0.1}（主体深度按用户要求由 0.4 改为 0.5）、安全区 {1.12, [−0.06, −0.085]}", JSON.stringify(manifest.parallax) === JSON.stringify({ subjectScale: 1.25, subjectDepth: 0.5, backgroundDepth: -0.1 }) && JSON.stringify(manifest.safeArea) === JSON.stringify({ scale: 1.12, offset: [-0.06, -0.085] }));
 check("默认几何 6.3 × 9.45 × 0.045，圆角 0.2", manifest.geometry.width === 6.3 && manifest.geometry.height === 9.45 && manifest.geometry.thickness === 0.045 && manifest.geometry.radius === 0.2);
 check("非法 id 被拒", throws(() => C.loadManifest({ id: "Bad Id", source: manifest.source }), /id/));
 check("未知图层名被拒", throws(() => C.loadManifest({ id: "x", source: { ...SAMPLE_MANIFEST.source, faceB: "a.png" } }), /不是图层名/));
@@ -162,7 +162,7 @@ console.log("## 视差");
   check("正视：su = ((uv-.5)·1.25+.5)·1.12 + offset", near(su0[0], ((0.25 - 0.5) * 1.25 + 0.5) * 1.12 - 0.06) && near(su0[1], ((0.75 - 0.5) * 1.25 + 0.5) * 1.12 - 0.085));
   const v = [Math.sin(0.5), 0, Math.cos(0.5)];
   const s1 = C.subjectUV([0.5, 0.5], P, A, v), b1 = C.backgroundUV([0.5, 0.5], P, v);
-  check("转视角：主体与背景反向平移（主体在前、背景更深）", near(s1[0] - (0.5 * 1.12 - 0.06), (Math.sin(0.5) / Math.cos(0.5)) * 0.4 * 0.14 * 1.12) && near(b1[0] - 0.5, (Math.sin(0.5) / Math.cos(0.5)) * -0.1 * 0.14));
+  check("转视角：主体与背景反向平移（主体在前、背景更深）", near(s1[0] - (0.5 * 1.12 - 0.06), (Math.sin(0.5) / Math.cos(0.5)) * P.subjectDepth * 0.14 * 1.12) && near(b1[0] - 0.5, (Math.sin(0.5) / Math.cos(0.5)) * -0.1 * 0.14));
   const graze = C.parallax([0.5, 0.5], 1, 0.4, [Math.sin(1.5), 0, Math.cos(1.5)]);
   check("掠射角：除数被 max(|view.z|, .35) 限住", near(graze[0] - 0.5, Math.sin(1.5) / 0.35 * 0.4 * 0.14));
   // 主体图整张落在卡面内（不出界）：su 的逆映射把 [0,1]² 映到卡面 uv
@@ -175,6 +175,7 @@ console.log("## 视差");
   }
   check("主体图整张都在卡面内（视角 ±0.6 / ±0.3 rad）", ok);
   check("inside()：采样坐标出界就裁掉", C.inside([0.5, 0.5]) === 1 && C.inside([-0.01, 0.5]) === 0 && C.inside([0.5, 1.01]) === 0);
+  check("坐标约定：toUp / toDown 互逆（GLB 的 v=0 在顶边 ↔ 视差用的卡面 uv 是 y 向上）", C.toDown(C.toUp([0.2, 0.7])).every((v, i) => Math.abs(v - [0.2, 0.7][i]) < 1e-12) && Math.abs(C.toUp([0.2, 0.7])[1] - 0.3) < 1e-12);
 }
 
 // ---------- F. 一条命令 ----------
@@ -229,7 +230,30 @@ const run = (args) => spawnSync(process.execPath, [path.join(ROOT, "pipeline", "
   check("没有清单 → 退出码 1", rm.status === 1 && /找不到清单/.test(rm.stderr));
 }
 
-// ---------- G. PNG / ZIP ----------
+// ---------- G. 预装模型（assets/models/，页面直接读取） ----------
+console.log("## 预装模型");
+{
+  const dir = path.join(ROOT, "assets", "models");
+  const idx = JSON.parse(fs.readFileSync(path.join(dir, "index.json"), "utf8"));
+  check("index.json 列出两个预装模型", idx.models.map((m) => m.id).join() === "model-sample,mega-diancie" && idx.models.every((m) => fs.existsSync(path.join(dir, m.thumb))));
+  for (const m of idx.models) {
+    const d = path.join(dir, m.id);
+    const mj = JSON.parse(fs.readFileSync(path.join(d, "model.json"), "utf8"));
+    const layers = Object.fromEntries(C.LAYERS.map((n) => [n, decodePNG(fs.readFileSync(path.join(d, mj.layers[n])))]));
+    let report = null, err = "";
+    try { report = C.validateLayers(layers); } catch (e) { err = e.message; }
+    const prims = C.parseGlb(new Uint8Array(fs.readFileSync(path.join(d, mj.geometry.file)))).primitives;
+    check(`${m.id}：model.json + card.glb（5 个 primitive）+ 4 张通过校验的图层`, mj.title === m.title && !err && report && prims.length === 5 && mj.size.join() === `${layers.background.width},${layers.background.height}` && mj.parallax.subjectScale === 1.25 && mj.parallax.subjectDepth === 0.5 && mj.safeArea.scale === 1.12, err || `${mj.size.join("×")}`);
+  }
+  // 示例水晶 = 用仓库里的示例素材重新构建一遍，应逐像素一致
+  const src = path.join(ROOT, "assets", "model-sample");
+  const inputs = Object.fromEntries(["background", "subject", "text"].map((n) => [n, decodePNG(fs.readFileSync(path.join(src, "source", { background: "背景.png", subject: "主体.png", text: "文字.png" }[n])))]));
+  const fresh = C.buildModel(inputs, C.loadManifest(JSON.parse(fs.readFileSync(path.join(src, "card.json"), "utf8"))));
+  const same = C.LAYERS.every((n) => { const a = decodePNG(fs.readFileSync(path.join(dir, "model-sample", "layers", n + ".png"))); return a.data.every((v, i) => v === fresh.layers[n].data[i]); });
+  check("示例水晶与「用示例素材重新构建」逐像素一致（可再生）", same);
+}
+
+// ---------- H. PNG / ZIP ----------
 console.log("## PNG / ZIP");
 {
   const rt = decodePNG(await encodePNG(S.subject));
@@ -281,7 +305,7 @@ console.log("## PNG / ZIP");
   check("模型 ZIP：card.glb + 4 张图层 + model.json，CRC / 中央目录 / 结尾记录正确", names.join() === "card.glb,layers/subject.png,layers/background.png,layers/text.png,layers/lineart.png,model.json" && crcs.every(Boolean) && ok && end && files === 6);
 }
 
-// ---------- H. 与参考仓库对照（存在才跑；只读，不改它） ----------
+// ---------- I. 与参考仓库对照（存在才跑；只读，不改它） ----------
 const REF = path.join(ROOT, "..", "holo-card-studio");
 if (fs.existsSync(path.join(REF, "assets", "mega-diancie", "card.json"))) {
   console.log("## 与 holo-card-studio 的 mega-diancie 对照");

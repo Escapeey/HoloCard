@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "id": "mega-diancie",
+  "title": "超级蒂安希",
+  "geometry": {
+    "file": "card.glb",
+    "width": 6.3,
+    "height": 9.45,
+    "thickness": 0.045,
+    "radius": 0.2
+  },
+  "roles": [
+    "web_front",
+    "web_edge",
+    "web_back",
+    "web_gold"
+  ],
+  "layers": {
+    "subject": "layers/subject.png",
+    "background": "layers/background.png",
+    "text": "layers/text.png",
+    "lineart": "layers/lineart.png"
+  },
+  "size": [
+    1248,
+    1744
+  ],
+  "parallax": {
+    "subjectScale": 1.25,
+    "subjectDepth": 0.5,
+    "backgroundDepth": -0.1
+  },
+  "safeArea": {
+    "scale": 1.12,
+    "offset": [
+      -0.06,
+      -0.085
+    ]
+  }
+}

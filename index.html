@@ -25,7 +25,7 @@
       <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
       <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
     </button>
-    <span class="badge" id="versionBadge">v0.2.0</span>
+    <span class="badge" id="versionBadge">v0.3.0</span>
   </div>
 </header>
 
@@ -34,7 +34,7 @@
     <div class="seg mode-switch" id="modeToggle" role="tablist" aria-label="效果大类">
       <button type="button" class="seg-btn active" data-mode="dual">双卡切换</button>
       <button type="button" class="seg-btn" data-mode="single">单卡镭射</button>
-      <button type="button" class="seg-btn" data-mode="model">全息模型</button>
+      <button type="button" class="seg-btn" data-mode="model">全息卡片</button>
     </div>
     <section class="panel" id="sourcePanel">
       <h2>① 图片来源</h2>
@@ -125,7 +125,8 @@
     </section>
 
     <section class="panel" id="modelPanel" hidden>
-      <h2>① 图层</h2>
+      <h2>① 模型</h2>
+      <div class="preset-grid" id="modelPresets"></div>
       <div class="slots" id="modelSlots">
         <div class="slot">
           <div class="slot-head"><strong>背景</strong><span class="slot-name" id="backgroundName">（未设置）</span></div>
@@ -151,11 +152,56 @@
           </div>
         </div>
       </div>
-      <button class="btn ghost" id="sampleModelBtn" type="button">载入示例</button>
     </section>
 
     <section class="panel" id="modelParamPanel" hidden>
-      <h2>② 模型</h2>
+      <h2>② 参数</h2>
+      <div class="field">
+        <label for="modelEffect">特效</label>
+        <select id="modelEffect"></select>
+      </div>
+      <div class="field">
+        <label for="modelFoil">特效强度 <output id="modelFoilVal">0.65</output></label>
+        <input type="range" id="modelFoil" min="0" max="1.2" step="0.01" value="0.65">
+      </div>
+      <div class="field">
+        <label for="modelLine">描金边 <output id="modelLineVal">1.80</output></label>
+        <input type="range" id="modelLine" min="0" max="3" step="0.05" value="1.8">
+      </div>
+      <div class="field">
+        <label for="modelSweep">扫光 <output id="modelSweepVal">1.20</output></label>
+        <input type="range" id="modelSweep" min="0" max="3" step="0.05" value="1.2">
+      </div>
+      <div class="field">
+        <label for="modelSpark">闪点 <output id="modelSparkVal">1.00</output></label>
+        <input type="range" id="modelSpark" min="0" max="3" step="0.05" value="1">
+      </div>
+      <div class="field">
+        <label for="modelBloom">辉光 <output id="modelBloomVal">1.00</output></label>
+        <input type="range" id="modelBloom" min="0" max="3" step="0.05" value="1">
+      </div>
+      <div class="field">
+        <label for="modelSubjectDepth">主体深度 <output id="modelSubjectDepthVal">0.50</output></label>
+        <input type="range" id="modelSubjectDepth" min="-1" max="1" step="0.01" value="0.5">
+      </div>
+      <div class="field">
+        <label for="modelBackgroundDepth">背景深度 <output id="modelBackgroundDepthVal">-0.10</output></label>
+        <input type="range" id="modelBackgroundDepth" min="-1" max="1" step="0.01" value="-0.1">
+      </div>
+      <div class="field">
+        <label for="modelSubjectScale">主体缩放 <output id="modelSubjectScaleVal">1.25</output></label>
+        <input type="range" id="modelSubjectScale" min="1" max="2" step="0.01" value="1.25">
+      </div>
+      <div class="field row2">
+        <div>
+          <label for="modelSafeX">主体位置 X <output id="modelSafeXVal">-0.060</output></label>
+          <input type="range" id="modelSafeX" min="-0.4" max="0.4" step="0.005" value="-0.06">
+        </div>
+        <div>
+          <label for="modelSafeY">主体位置 Y <output id="modelSafeYVal">-0.085</output></label>
+          <input type="range" id="modelSafeY" min="-0.4" max="0.4" step="0.005" value="-0.085">
+        </div>
+      </div>
       <div class="field">
         <label for="textConvert">文字读法</label>
         <select id="textConvert">
@@ -174,7 +220,10 @@
         </select>
       </div>
       <button class="btn primary" id="buildModelBtn" type="button">生成模型</button>
-      <button class="btn" id="downloadModelBtn" type="button" disabled>下载模型</button>
+      <div class="row model-actions">
+        <button class="btn" id="downloadModelBtn" type="button" disabled>下载模型</button>
+        <button class="btn ghost" id="resetModelBtn" type="button">重置参数</button>
+      </div>
       <div class="hint" id="modelNote"></div>
     </section>
   </aside>
@@ -206,12 +255,13 @@
 </main>
 
 <footer class="foot">
-  <span>HoloCard <span id="footerVersion">v0.2.0</span></span>
+  <span>HoloCard <span id="footerVersion">v0.3.0</span></span>
   <span class="hint">开发者:Veyr</span>
 </footer>
 
 <script src="js/agx_lut.js"></script>
 <script src="js/core.js"></script>
+<script src="js/modelfx.js"></script>
 <script src="js/render.js"></script>
 <script type="module" src="js/app.js"></script>
 </body>

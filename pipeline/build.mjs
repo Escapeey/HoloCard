@@ -11,11 +11,16 @@ import { fileURLToPath } from "node:url";
 import { buildModel, loadManifest, ModelError, LAYERS } from "./core.mjs";
 import { decodePNG, encodePNG } from "./png.mjs";
 
-export async function buildDirectory(assetDir, outRoot, log = () => {}) {
+/** patch：可选，覆盖清单里的字段（对象递归合并、数组整体替换），用于预装模型这类「素材不动、只改参数」的场景。 */
+export async function buildDirectory(assetDir, outRoot, log = () => {}, patch = null) {
   const manifestPath = path.join(assetDir, "card.json");
   if (!fs.existsSync(manifestPath)) throw new ModelError(`找不到清单 ${manifestPath}`);
   let data;
   try { data = JSON.parse(fs.readFileSync(manifestPath, "utf8")); } catch (e) { throw new ModelError(`card.json 不是合法 JSON：${e.message}`); }
+  if (patch) {
+    const merge = (a, b) => { for (const [k, v] of Object.entries(b)) { if (v && typeof v === "object" && !Array.isArray(v) && a[k] && typeof a[k] === "object" && !Array.isArray(a[k])) merge(a[k], v); else a[k] = v; } return a; };
+    data = merge(data, patch);
+  }
   const manifest = loadManifest(data);
   const srcDir = fs.existsSync(path.join(assetDir, "source")) ? path.join(assetDir, "source") : assetDir;
   const inputs = {};

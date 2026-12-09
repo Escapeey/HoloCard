@@ -29,9 +29,9 @@ const snap = async () => JSON.parse(await c.eval(`JSON.stringify({
   a: document.getElementById('aName').textContent, b: document.getElementById('bName').textContent,
   aPrev: !document.getElementById('aPreview').hidden, bPrev: !document.getElementById('bPreview').hidden,
   stats: document.getElementById('statImages').textContent, ph: document.getElementById('placeholder').hidden,
-  dl: !document.getElementById('downloadBtn').disabled, active: [...document.querySelectorAll('.preset.active')].map(e => e.dataset.id),
-  tagA: [...document.querySelectorAll('.preset')].filter(e => !e.querySelector('[data-slot=a]').hidden).map(e => e.dataset.id),
-  tagB: [...document.querySelectorAll('.preset')].filter(e => !e.querySelector('[data-slot=b]').hidden).map(e => e.dataset.id),
+  dl: !document.getElementById('downloadBtn').disabled, active: [...document.querySelectorAll('#presetGrid .preset.active')].map(e => e.dataset.id),
+  tagA: [...document.querySelectorAll('#presetGrid .preset')].filter(e => !e.querySelector('[data-slot=a]').hidden).map(e => e.dataset.id),
+  tagB: [...document.querySelectorAll('#presetGrid .preset')].filter(e => !e.querySelector('[data-slot=b]').hidden).map(e => e.dataset.id),
   aSel: document.getElementById('aPreset').value, bSel: document.getElementById('bPreset').value,
   mode: HoloApp.state.mode, slotBHidden: document.getElementById("slotB").hidden, aTitle: document.getElementById("aTitle").textContent,
   glassHidden: document.querySelector("#effect option[value=glass]").hidden, effect: document.getElementById("effect").value,
@@ -53,7 +53,7 @@ let s = await snap();
 check("初始无图：占位提示 + 下载禁用", !s.ph && !s.dl && s.a.includes("未设置"), JSON.stringify({ a: s.a, b: s.b }));
 
 // 1) 点击内置素材 → A=Claude、B=下一张 DeepSeek（与两个 .blend 的默认配对一致）
-await c.eval(`document.querySelector('.preset[data-id="Claude"]').click()`);
+await c.eval(`document.querySelector('#presetGrid .preset[data-id="Claude"]').click()`);
 await c.until(`!!(HoloApp.state.a && HoloApp.state.b)`, 30000);
 await sleep(400);
 s = await snap();
@@ -88,7 +88,7 @@ await c.eval(`document.querySelector("#modeToggle [data-mode=single]").click()`)
 await sleep(500);
 s = await snap();
 check("单卡：槽位 B 隐藏、标题改为「图片」、玻璃碎片可选", s.mode === "single" && s.slotBHidden && s.aTitle === "图片" && !s.glassHidden && s.stats.startsWith("图片"), JSON.stringify({ aTitle: s.aTitle, stats: s.stats }));
-await c.eval(`document.querySelector(".preset[data-id=Kimi]").click()`);
+await c.eval(`document.querySelector("#presetGrid .preset[data-id=Kimi]").click()`);
 await c.until(`HoloApp.state.a && HoloApp.state.a.presetId === "Kimi"`, 30000);
 await sleep(300);
 s = await snap();

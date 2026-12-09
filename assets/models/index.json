@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "models": [
+    {
+      "id": "model-sample",
+      "title": "示例水晶",
+      "thumb": "model-sample/layers/subject.png"
+    },
+    {
+      "id": "mega-diancie",
+      "title": "超级蒂安希",
+      "thumb": "mega-diancie/layers/subject.png"
+    }
+  ]
+}

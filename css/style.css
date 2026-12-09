@@ -394,9 +394,11 @@ select:focus-visible { outline: none; box-shadow: var(--neu-pressed-sm), 0 0 0 3
 .mode-switch { display: flex; width: 100%; flex: 0 0 auto; }
 .mode-switch .seg-btn { flex: 1 1 0; padding: 8px 10px; }
 .slots.single { grid-template-columns: 1fr; }
-/* 全息模型（v0.2.0）：四个图层槽位（2×2）+ 模型面板 */
-#sampleModelBtn, #buildModelBtn, #downloadModelBtn { width: 100%; }
-#sampleModelBtn { margin-top: 10px; }
-#downloadModelBtn { margin-top: 8px; }
+/* 全息卡片（v0.2.0 起）：预装模型 + 四个图层槽位（2×2）+ 参数面板 */
+#modelPresets { margin-bottom: 10px; }
+#modelPresets .preset img { object-fit: contain; padding: 8px; }
+#buildModelBtn { width: 100%; }
+.model-actions { margin-top: 8px; }
+.model-actions .btn { flex: 1 1 0; }
 #modelNote:empty { display: none; }
 #modelNote { margin-top: 10px; }

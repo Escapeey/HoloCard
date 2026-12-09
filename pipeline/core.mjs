@@ -14,8 +14,8 @@ export const ROLES = ["front", "edge", "back", "gold"];
 export const MIN_SIZE = 256; // 短边最小像素
 export const CONVERSIONS = ["auto", "alpha", "luminanceAlpha", "inverseLuminance"];
 export const DEFAULTS = {
-  // 超级蒂安希的取值
-  parallax: { subjectScale: 1.25, subjectDepth: 0.4, backgroundDepth: -0.1 },
+  // 超级蒂安希的取值；subjectDepth 按用户要求由 0.4 改为 0.5（v0.3.0）
+  parallax: { subjectScale: 1.25, subjectDepth: 0.5, backgroundDepth: -0.1 },
   safeArea: { scale: 1.12, offset: [-0.06, -0.085] },
   geometry: { width: 6.3, height: 9.45, thickness: 0.045, radius: 0.2 },
 };
@@ -495,13 +495,17 @@ export function parseGlb(bytes) {
 // ------------------------------------------------------------------
 // 视差（2.5D）：渲染端按视角对每层做 UV 偏移；这里的 JS 版供测试与校验用
 // ------------------------------------------------------------------
-/** view = 由表面指向观察者的单位向量（卡空间）。p 为 uv（v=0 在顶边）。 */
+// 坐标约定：卡面 uv 与视线都用「y 向上」（与卡空间一致）；GLB 的 TEXCOORD_0 是 glTF 约定（v=0 在图的顶边），
+// 渲染时先翻成 y 向上再算视差，采样纹理时再翻回去。toUp / toDown 就是这一步。
+export const toUp = (uv) => [uv[0], 1 - uv[1]];
+export const toDown = (p) => [p[0], 1 - p[1]];
+/** view = 由表面指向观察者的单位向量（卡空间，y 向上）。p 为卡面 uv（y 向上）。 */
 export function parallax(p, s, d, view) {
   const k = 1 / Math.max(Math.abs(view[2]), 0.35);
   return [(p[0] - 0.5) * s + 0.5 + view[0] * k * d * 0.14, (p[1] - 0.5) * s + 0.5 + view[1] * k * d * 0.14];
 }
 export const inside = (p) => (p[0] >= 0 && p[1] >= 0 && p[0] <= 1 && p[1] <= 1 ? 1 : 0);
-/** 主体 / 线描图的采样坐标；背景的采样坐标。 */
+/** 主体 / 线描图的采样坐标；背景的采样坐标（都是 y 向上的卡面 uv）。 */
 export function subjectUV(uv, parallaxP, safeArea, view) {
   const q = parallax(uv, parallaxP.subjectScale, parallaxP.subjectDepth, view);
   return [q[0] * safeArea.scale + safeArea.offset[0], q[1] * safeArea.scale + safeArea.offset[1]];
@@ -545,21 +549,52 @@ export function crc32(bytes) {
   return (c ^ 0xffffffff) >>> 0;
 }
 
+// PNG 逐行滤波：每行在 5 种滤波里挑「绝对值之和最小」的一种（标准启发式），体积比一律不滤波小两三成
+function filterScanlines(data, width, height, bpp) {
+  const stride = width * bpp;
+  const out = new Uint8Array((stride + 1) * height);
+  const cand = [0, 1, 2, 3, 4].map(() => new Uint8Array(stride));
+  for (let y = 0; y < height; y++) {
+    const row = y * stride, up = row - stride;
+    let best = 0, bestScore = Infinity;
+    for (let t = 0; t < 5; t++) {
+      const c = cand[t];
+      let score = 0;
+      for (let x = 0; x < stride; x++) {
+        const raw = data[row + x];
+        const a = x >= bpp ? data[row + x - bpp] : 0;
+        const b = y > 0 ? data[up + x] : 0;
+        const cc = x >= bpp && y > 0 ? data[up + x - bpp] : 0;
+        let v;
+        if (t === 0) v = raw;
+        else if (t === 1) v = raw - a;
+        else if (t === 2) v = raw - b;
+        else if (t === 3) v = raw - ((a + b) >> 1);
+        else { const p = a + b - cc, pa = Math.abs(p - a), pb = Math.abs(p - b), pc = Math.abs(p - cc); v = raw - (pa <= pb && pa <= pc ? a : pb <= pc ? b : cc); }
+        v &= 255;
+        c[x] = v;
+        score += v < 128 ? v : 256 - v;
+      }
+      if (score < bestScore) { bestScore = score; best = t; }
+    }
+    out[y * (stride + 1)] = best;
+    out.set(cand[best], y * (stride + 1) + 1);
+  }
+  return out;
+}
+
 /** RGBA 图像 → PNG（不透明时写 RGB）。deflate: (Uint8Array) => Uint8Array | Promise<Uint8Array>（zlib 格式）。 */
 export async function encodePng(img, deflate) {
   const { width, height, data } = img;
   let opaque = true;
   for (let i = 3; i < data.length; i += 4) if (data[i] !== 255) { opaque = false; break; }
-  const bpp = opaque ? 3 : 4, stride = width * bpp;
-  const raw = new Uint8Array((stride + 1) * height);
-  for (let y = 0; y < height; y++) {
-    const dst = y * (stride + 1) + 1;
-    for (let x = 0; x < width; x++) {
-      const s = (y * width + x) * 4;
-      raw[dst + x * bpp] = data[s]; raw[dst + x * bpp + 1] = data[s + 1]; raw[dst + x * bpp + 2] = data[s + 2];
-      if (!opaque) raw[dst + x * bpp + 3] = data[s + 3];
-    }
+  const bpp = opaque ? 3 : 4;
+  const packed = new Uint8Array(width * height * bpp);
+  for (let i = 0, s = 0, d = 0; i < data.length; i += 4, s += bpp, d += 4) {
+    packed[s] = data[d]; packed[s + 1] = data[d + 1]; packed[s + 2] = data[d + 2];
+    if (!opaque) packed[s + 3] = data[d + 3];
   }
+  const raw = filterScanlines(packed, width, height, bpp);
   const chunk = (name, body) => {
     const head = new Uint8Array(8);
     new DataView(head.buffer).setUint32(0, body.length);
@@ -610,10 +645,10 @@ export function zipStore(files, date = new Date()) {
   return out;
 }
 
-/** 模型目录 → ZIP 字节：card.glb + layers/*.png + model.json。 */
+/** 模型目录 → ZIP 字节：card.glb + layers/*.png + model.json。layerFiles 里有原始 PNG 字节时直接用（预装模型下载后与仓库里的文件逐字节一致）。 */
 export async function modelArchive(model, deflate) {
   const files = [{ name: "card.glb", bytes: model.glb }];
-  for (const name of LAYERS) files.push({ name: `layers/${name}.png`, bytes: await encodePng(model.layers[name], deflate) });
+  for (const name of LAYERS) files.push({ name: `layers/${name}.png`, bytes: (model.layerFiles && model.layerFiles[name]) || await encodePng(model.layers[name], deflate) });
   files.push({ name: "model.json", bytes: new TextEncoder().encode(JSON.stringify(model.modelJson, null, 2) + "\n") });
   return zipStore(files);
 }

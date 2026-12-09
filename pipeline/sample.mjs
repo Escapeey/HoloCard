@@ -117,7 +117,7 @@ export function sampleLayers(size = SAMPLE_SIZE) {
 
 export const SAMPLE_MANIFEST = {
   id: "model-sample",
-  title: "示例全息卡",
+  title: "示例水晶",
   source: {
     background: "背景.png",
     subject: "主体.png",

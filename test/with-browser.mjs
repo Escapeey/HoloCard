@@ -6,6 +6,7 @@ import { spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { newTab, connect } from "./cdp.mjs";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const PORT = +process.env.PORT || 8767;
@@ -59,6 +60,18 @@ try {
   const home = await (await fetch(`http://127.0.0.1:${PORT}/`)).text();
   if (!home.includes("HoloCard")) throw new Error(`端口 ${PORT} 上不是 HoloCard（被其他服务占用）；请换一个端口：PORT=xxxx node test/with-browser.mjs …`);
   await waitFor(`http://127.0.0.1:${CDP}/json/version`);
+  // 逐像素对照只在真实 GPU 上有意义：GPU 进程崩溃几次后 Chrome 会把这个 profile 降级成软件渲染（SwiftShader），
+  // 浮点结果不同、探针会莫名其妙超差 —— 这里先探一下，是软件渲染就直接报错，不让它悄悄污染测试结果。
+  {
+    const tab = await newTab("about:blank", CDP);
+    const c = connect(tab.webSocketDebuggerUrl);
+    await c.open;
+    await c.send("Runtime.enable");
+    const gl = await c.eval(`(() => { const g = document.createElement('canvas').getContext('webgl2'); if (!g) return 'no webgl2'; const e = g.getExtension('WEBGL_debug_renderer_info'); return e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : 'n/a'; })()`);
+    c.close();
+    console.log("WebGL:", gl);
+    if (/swiftshader|llvmpipe|software/i.test(gl)) throw new Error(`测试浏览器在用软件渲染（${gl}）。删掉 ${profile} 后重试，让 Chrome 重新启用真实 GPU。`);
+  }
   for (const t of tests) {
     console.log(`\n=== ${t} ===`);
     code = await new Promise((resolve) => {
