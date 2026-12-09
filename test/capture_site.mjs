@@ -64,7 +64,7 @@ check("页面不出现 blend 字样", await c.eval(`!document.body.innerText.mat
 check("效果参数下没有介绍文字", await c.eval(`!document.getElementById("effectInfo")`));
 check("奶油乳胶 token 已加载（--radius 1rem、--neu-raised）", s.radius === "1rem" && s.raised, `radius=${s.radius}`);
 check("无横向溢出", s.overflowX <= 0, "overflowX=" + s.overflowX);
-check("默认效果 双面闪卡 / 发光 4.5 / 2D", s.effect === "twin" && s.emission === "4.5" && s.view === "2d", JSON.stringify({ effect: s.effect, emission: s.emission, view: s.view }));
+check("默认效果 彩虹镭射 / 发光 4.5 / 2D", s.effect === "twin" && s.emission === "4.5" && s.view === "2d" && s.statEffect === "效果 彩虹镭射" && await c.eval(`document.querySelector("#effect option[value=twin]").textContent === "彩虹镭射"`), JSON.stringify({ effect: s.effect, emission: s.emission, view: s.view, stat: s.statEffect }));
 await shot("site_2d_twin_light.png");
 
 await c.eval(`document.getElementById('themeToggle').click()`);

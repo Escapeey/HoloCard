@@ -100,7 +100,7 @@ check("单卡 + 玻璃碎片：发光默认 10、量程 20、渲染非黑", s.ef
 await c.eval(`document.querySelector("#modeToggle [data-mode=dual]").click()`);
 await sleep(500);
 s = await snap();
-check("切回双卡：槽位 B 回来、玻璃碎片不可选、效果回落到双面闪卡", s.mode === "dual" && !s.slotBHidden && s.glassHidden && s.effect === "twin" && s.aTitle === "图片 A", JSON.stringify({ effect: s.effect, aTitle: s.aTitle }));
+check("切回双卡：槽位 B 回来、玻璃碎片不可选、效果回落到彩虹镭射", s.mode === "dual" && !s.slotBHidden && s.glassHidden && s.effect === "twin" && s.aTitle === "图片 A", JSON.stringify({ effect: s.effect, aTitle: s.aTitle }));
 
 const shot = await c.send("Page.captureScreenshot", { format: "png" });
 fs.writeFileSync(path.join(OUT, "site_upload.png"), Buffer.from(shot.data, "base64"));

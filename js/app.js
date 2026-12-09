@@ -5,7 +5,7 @@ import { CardViewer, blendCamera, viewFromCamera } from "./view3d.js";
   "use strict";
   const core = window.HoloCore;
   const { HoloRenderer, orthoView, eyeFromAngles } = window.HoloRender;
-  const VERSION = "v0.1.2";
+  const VERSION = "v0.1.3";
   const THEME_KEY = "holocard-theme";
 
   // 内置素材（assets/presets/）。点击缩略图 = 载入图片 A，图片 B 取下一张（Claude → DeepSeek，与两个 .blend 的默认配对一致）

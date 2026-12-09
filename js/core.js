@@ -71,7 +71,7 @@
     twin: {
       id: "twin",
       kind: "mask",
-      name: "双面闪卡",
+      name: "彩虹镭射", // 页面显示名（内部 id 仍是 twin，源工程是 双面闪卡.blend）
       blend: "双面闪卡.blend",
       blurb: "点阵彩虹环带 + 视角驱动高光闪点，约 ±2° 翻转 A/B 图；合成器：Simple Star → Bloom",
       viewTransform: "standard",
