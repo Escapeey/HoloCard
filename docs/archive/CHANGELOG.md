@@ -29,7 +29,7 @@
 | 序 | 类型 | 短哈希 | 完整哈希 | 说明 |
 |---|---|---|---|---|
 | H1 | code | `225a755` | `225a7552e22e5706c59d50b10aef99d835211982` | fix: v0.1.2 页脚署名 Veyr + 页面去掉 blend 字样与效果介绍 |
-| H2 | docs | `«H2»` | `«H2full»` | docs: v0.1.2 变更文档 + 开发者日志（六回溯点齐全） |
+| H2 | docs | `9ef095c` | `9ef095c8149a6113679779cf8c5eed80ecf3fb37` | docs: v0.1.2 变更文档 + 开发者日志（六回溯点齐全） |
 | H3 | bookkeeping | 本条记录所在提交 | — | chore: 在 CHANGELOG 回填 v0.1.2 的 H2 哈希，闭合回溯链 |
 
 > 验证结论：`node test/validate.mjs` → ALL PASS（40 项）；`node test/with-browser.mjs test/smoke.mjs test/capture_truth.mjs test/capture_probes.mjs test/capture_bandflip.mjs test/ui_upload.mjs test/capture_site.mjs` → 全部 ALL PASS（83 项），合计 123 项。完整日志见 `docs/analysis/test_v0-1-2.log`。
