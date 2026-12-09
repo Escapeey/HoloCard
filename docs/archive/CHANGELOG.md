@@ -5,6 +5,40 @@
 
 ---
 
+## v0.2.0 — 全息模型：四张图 → 分层景深卡模型（独立流水线 + 第三大类页签）
+
+- **时间点**：2026-12-09 15:55 (+0800)
+- **变更文档（回溯点）**：[`docs/archive/version/v0-2-0.md`](version/v0-2-0.md)
+  - 含：改动原因 / 改动方案 / 最终改动方案 / 改动结果 / 遗留事项 / 风险点
+- **改动摘要**：按用户「这个新的全息模型，和双卡切换，单卡镭射并列」及规格，借鉴 holo-card-studio「全息卡模型」的构建方案（只读参考），
+  新增独立流水线：四张图（背景 / 文字 / 主体 / 线描图）+ 最小清单 → `card.glb` + `layers/*.png` + `model.json`。
+  不含特效、演示页面、Blender 阶段。景深来自渲染时按视角的 UV 偏移（2.5D 视差），几何定义在卡空间，GLB 由代码直接写二进制。
+  尺寸不一致 / 主体是假抠图 / 线描图不是白底墨线 → 构建报错，不产出坏卡。页面新增「全息模型」大类：浏览器内构建、最小渲染验证、下载模型。
+  版本 → v0.2.0（中版本：新功能）。全量 217 项全过。
+
+### 回溯点文件路径
+
+| 类别 | 路径 |
+|---|---|
+| 流水线 | `pipeline/core.mjs`、`pipeline/build.mjs`、`pipeline/png.mjs`、`pipeline/sample.mjs`、`tools/make-model-sample.mjs`、`assets/model-sample/` |
+| 页面 | `index.html`（大类切换、图层 / 模型面板、版本徽章 / 页脚）、`css/style.css` |
+| 渲染 / 交互 | `js/render.js`、`js/app.js`、`js/view3d.js` |
+| 测试 | `test/pipeline.test.mjs`、`test/model_render.mjs`、`docs/analysis/test_v0-2-0.log`、`docs/analysis/shots/model_*.png`、`docs/analysis/shots/site_model.png` |
+| 说明 | `README.md`、`docs/archive/version/v0-2-0.md`、`docs/archive/CHANGELOG.md` |
+
+### git commit 信息（本版本 commit 位置总结）
+
+| 序 | 类型 | 短哈希 | 完整哈希 | 说明 |
+|---|---|---|---|---|
+| H1 | code | `66763e0` | `66763e0ac8c9ffa4cdc40416d58422b1a5b95380` | feat: v0.2.0 全息模型流水线（四张图 → card.glb + layers + model.json）与第三大类页签 |
+| H2 | docs | （H3 回填） | （H3 回填） | docs: v0.2.0 变更文档 + 开发者日志（六回溯点齐全） |
+
+> 验证结论：`node test/validate.mjs` → ALL PASS（40 项）；`node test/pipeline.test.mjs` → ALL PASS（68 项，含与参考仓库 mega-diancie 的只读对照）；
+> `node test/with-browser.mjs test/smoke.mjs test/capture_truth.mjs test/capture_probes.mjs test/capture_bandflip.mjs test/ui_upload.mjs test/capture_site.mjs test/model_render.mjs` → 全部 ALL PASS（109 项）。
+> 完整日志见 `docs/analysis/test_v0-2-0.log`。
+
+---
+
 ## v0.1.3 — 效果显示名「双面闪卡」改为「彩虹镭射」
 
 - **时间点**：2026-12-09 14:45 (+0800)
