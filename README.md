@@ -3,7 +3,7 @@
 输入图片（内置素材或用户上传），选择**大类**（双卡切换 / 单卡镭射 / 全息卡片），在浏览器里实时生成随视角变化的镭射卡片；或载入 / 构建分层景深的全息卡片模型并叠加特效。
 着色器节点图与合成器（眩光）忠实移植自 Blender 5.2 工程 `双面闪卡.blend` / `密集镭射.blend` / `玻璃碎片镭射.blend`，并用 Blender 渲染真值做逐像素、逐节点的交叉验证。
 
-当前版本：**v0.3.0**（v0.1.0：效果大类切换（双卡切换 / 单卡镭射）、新增单卡效果「玻璃碎片镭射」、双卡换图改为由镭射环带驱动 —— 环带扫到哪儿，图就在哪儿换；v0.1.1：玻璃碎片底图提亮 + 「底图亮度」滑杆；v0.1.2：页脚署名 Veyr、页面不再出现 blend 字样、去掉效果介绍；v0.1.3：「双面闪卡」显示名改为「彩虹镭射」；v0.2.0：新增第三大类「全息模型」—— 四张图 → `card.glb` + `layers/*.png` + `model.json` 的独立流水线与最小渲染验证；v0.3.0：改名「全息卡片」、预装模型（示例水晶 / 超级蒂安希）、叠加特效（经典镭射 / 粉钻 / 翡翠极光 / 古金 + 自写的冰晶 / 星云）、描金边、视差与特效滑杆（默认描金边 1.8 / 扫光 1.2 / 主体深度 0.5）；全量 240 项全过）
+当前版本：**v0.4.0**（v0.1.0：效果大类切换（双卡切换 / 单卡镭射）、新增单卡效果「玻璃碎片镭射」、双卡换图改为由镭射环带驱动 —— 环带扫到哪儿，图就在哪儿换；v0.1.1：玻璃碎片底图提亮 + 「底图亮度」滑杆；v0.1.2：页脚署名 Veyr、页面不再出现 blend 字样、去掉效果介绍；v0.1.3：「双面闪卡」显示名改为「彩虹镭射」；v0.2.0：新增第三大类「全息模型」—— 四张图 → `card.glb` + `layers/*.png` + `model.json` 的独立流水线与最小渲染验证；v0.3.0：改名「全息卡片」、预装模型（示例水晶 / 超级蒂安希）、叠加特效（经典镭射 / 粉钻 / 翡翠极光 / 古金 + 自写的冰晶 / 星云）、描金边、视差与特效滑杆（默认描金边 1.8 / 扫光 1.2 / 主体深度 0.5）；v0.4.0：双卡 / 单卡预览改到「露脸」角度、手机单列布局与全屏预览、GitHub Pages 部署（escapeey.cn/HoloCard/）；全量 259 项全过）
 
 ## 运行
 
@@ -32,11 +32,12 @@ node tools/serve.mjs 8765
    - **彩虹镭射**（`双面闪卡.blend`，双卡 / 单卡）：点阵彩虹环带 + 视角驱动的高光闪点，金色边框；合成器 Simple Star → Bloom。
    - **密集镭射**（`密集镭射.blend`，双卡 / 单卡）：细密织纹镭射；合成器 Streaks。
    - **玻璃碎片镭射**（`玻璃碎片镭射.blend`，单卡）：4D 沃罗诺伊玻璃碎片，视角扫过时点亮并发出迷幻色彩；合成器 Simple Star → Bloom。
-4. **参数**：背景（深灰 = Blender 世界灰 / 浅色 / 透明）、视角（自动摆动 / 跟随鼠标 / 固定正视）、发光强度（默认取 .blend 原值：4.5 / 2.0 / 10）、辉光强度（合成器眩光 Strength 倍率）、底图亮度（仅玻璃碎片：.blend 原样的金属底色只有约 0.04，默认 0.5，拖到 0 即原样）、图片适配（铺满卡面 = .blend 原样 / 居中裁切）；高级：曝光 EV。
+4. **参数**：背景（深灰 = Blender 世界灰 / 浅色 / 透明）、视角（自动摆动：在角色露出的角度小幅摆动 / 跟随鼠标：扫过整张卡，双卡换图 / 固定角度）、发光强度（默认取 .blend 原值：4.5 / 2.0 / 10）、辉光强度（合成器眩光 Strength 倍率）、底图亮度（仅玻璃碎片：.blend 原样的金属底色只有约 0.04，默认 0.5，拖到 0 即原样）、图片适配（铺满卡面 = .blend 原样 / 居中裁切）；高级：曝光 EV。
 5. 右侧实时预览；「下载 PNG」导出 1620×2880 成品。
 6. **3D 视图**：右上角切换「2D 预览 / 3D 视图」。3D 下**拖拽旋转 · 滚轮缩放 · 右键平移**；反射向量按 Blender 的 Reflection 纹理坐标逐像素计算，
    所以拖拽视角会真实地扫过镭射环带、翻转 A/B 图、点亮高光闪点与玻璃碎片。可「重置视角 / 自动旋转」，「下载 PNG」截取当前视角。
 7. **主题**：右上角图标按钮切换浅色 / 深色，或按 **D** 键（焦点在输入控件上时不拦截）；选择记忆到 localStorage。
+8. **手机**：窄屏自动变单列，预览吸在顶部、控件在下面滚动；「全屏」把预览铺满屏幕；手指在预览上拖动让卡片倾斜，3D 下单指旋转、双指缩放。
 
 URL 参数（分享 / 自动化）：`?mode=dual|single|model&preset=Claude&b=DeepSeek&effect=twin|dense|glass&background=dark|light|transparent&sway=auto|pointer|fixed&fit=stretch|cover&emission=4.5&glare=1&exposure=0&view=3d&auto=1`
 自动化机位：`&fix=1&yaw=0.1&pitch=0.04&dist=6&scale=436.36&w=1080&h=1920&ortho=1`（`ortho=1` = 正交相机反射；`truth=1` 只输出节点图颜色；`probe=2..7` 输出单个节点值；`mask=0|1|2` 遮罩模式：环带驱动 / Blender 原版反射遮罩 / 单卡；`base=0..2` 玻璃碎片底图亮度，0 = .blend 原样）
@@ -123,12 +124,14 @@ node tools/build-prebuilt.mjs                           # 重新生成页面用�
 相位低于环带起点 → 图片 A；环带内 → 从 A 过渡到 B；高于环带终点 → 图片 B。分界线与环带同源，环带扫到哪儿图就在哪儿换。
 （真值对照与 `mask=1` 仍走 .blend 原版反射遮罩。）
 
-## 验证（`docs/analysis/test_v0-3-0.log`，240 项全过）
+## 验证（`docs/analysis/test_v0-4-0.log`，259 项全过）
 
 - `node test/validate.mjs`（40 项，纯 Node）：节点图参数逐项能在 `dump_*.txt` 里找到、Simple Star 冲激响应、AgX 查找表、GLSL 生成。
 - `node test/pipeline.test.mjs`（73 项，纯 Node）：清单、图层登记（文字三种读法 / 线描图三种输入 / 从主体推导）、校验报错、几何与 GLB 结构、视差公式、一条命令（好输入产出模型目录，坏输入退出码 1 且不产出）、预装模型（两个模型的 `model.json` / `card.glb` / 图层校验；示例水晶与重新构建逐像素一致）、PNG / ZIP。
   旁边有 `../holo-card-studio` 时（只读）再与它的 `assets/mega-diancie` → `models/mega-diancie` 对照 6 项：主体 / 背景 / 文字图层逐像素一致，线描图 mean 0.42 / max 10，`card.glb` 的节点、角色、位置、法线、索引逐值一致（只有金线环的 UV 不同：参考按环自身外框投影，这里按整卡投影），`model.json` 的几何 / 角色 / 尺寸 / 视差 / 安全区一致；没有该目录则跳过这 6 项。
-- `node test/with-browser.mjs test/smoke.mjs test/capture_truth.mjs test/capture_probes.mjs test/capture_bandflip.mjs test/ui_upload.mjs test/capture_site.mjs test/model_render.mjs`（127 项，无头 Chrome；启动时先确认是真实 GPU，掉到软件渲染就直接报错）：
+- `node test/with-browser.mjs test/smoke.mjs test/capture_truth.mjs test/capture_probes.mjs test/capture_bandflip.mjs test/ui_upload.mjs test/capture_site.mjs test/model_render.mjs test/preview_angle.mjs test/mobile.mjs`（146 项，无头 Chrome；启动时先确认是真实 GPU，掉到软件渲染就直接报错）：
+  - `preview_angle.mjs`（7 项）：自动摆动的 yaw 始终在露脸区间；固定角度停在 yaw −0.30；摆动两端中央被环带烧白的比例 ≈ 0（正视时 34–39%），双卡两端都显示图片 A；跟随鼠标仍能换到图片 B。
+  - `mobile.mjs`（12 项，390×844 触屏模拟）：无横向溢出、单列、预览吸顶、滚到底最后一个按钮可见、触摸拖动倾斜、全屏预览与退出、全息卡片预装模型可载入、3D 单指旋转。
   - `model_render.mjs`（44 项，全息卡片的渲染验证）：预装模型载入与下载（ZIP 与仓库文件逐字节一致）；6 个视角下，主体遮罩 / 文字遮罩 / 背景 / 线描图逐像素等于「按契约在 JS 里重算的期望值」（max|Δ| ≤ 0.0067）；
     主体重心位移与视差公式最大偏差 0.00002 uv，背景特征位移最大偏差 0.00015 uv，两者方向相反；文字重心在各视角下不动；卡面边缘一圈没有主体像素、没有像素被裁掉；
     七个预置都能编译渲染；特效强度 0 与无特效逐像素一致；描金边逐像素等于「线描墨线 × 主体 alpha × 扫光」，光带扫到主体时轮廓发亮（848 个亮像素）、带外为 0，主体之外不漏；
@@ -173,8 +176,18 @@ tools/serve.mjs       零依赖静态服务器；tools/pngcrop.mjs 分析用 PNG
 test/                 validate / pipeline.test / smoke / capture_truth / capture_probes / capture_bandflip / ui_upload / capture_site / model_render + with-browser
 docs/analysis/        .blend 解析与真值脚本、dump、Blender 真值/参考渲染、网页对照图（shots/）、测试日志
 docs/archive/         变更文档（version/）与开发者日志（CHANGELOG.md）
+docs/deploy/          工具导航页（escapeey.cn 根页）的源码副本
+.github/workflows/    pages.yml：push main → GitHub Pages
 双面闪卡.blend / 密集镭射.blend / 玻璃碎片镭射.blend / textures/   原始 Blender 工程与贴图
 ```
+
+## 部署
+
+push `main` → GitHub Actions（`.github/workflows/pages.yml`）→ GitHub Pages，地址 **https://escapeey.cn/HoloCard/**（与 HoloSticker 同一套：自定义域名下的项目子路径）。
+
+- 首次：仓库 Settings → Pages → Source 选 **GitHub Actions**。
+- 站点是纯静态、零依赖，页面全部用相对路径；工作流只把 `index.html` / `css` / `js` / `assets` / `pipeline/core.mjs` 放进 `_site`（不带 `.blend`、`docs`、测试）。
+- 工具导航页（https://escapeey.cn/ ）的源码副本在 `docs/deploy/site-root-index.html`，已加上「镭射卡生成器」入口；改完后需要把导航页发布出去。
 
 ## 回溯纪律
 
