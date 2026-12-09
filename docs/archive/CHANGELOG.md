@@ -5,6 +5,36 @@
 
 ---
 
+## v0.1.3 — 效果显示名「双面闪卡」改为「彩虹镭射」
+
+- **时间点**：2026-12-09 14:45 (+0800)
+- **变更文档（回溯点）**：[`docs/archive/version/v0-1-3.md`](version/v0-1-3.md)
+  - 含：改动原因 / 改动方案 / 最终改动方案 / 改动结果 / 遗留事项 / 风险点
+- **改动摘要**：按用户「把镭射效果中的双面闪卡名称改为彩虹镭射」。效果下拉选项与统计胶囊的显示名改为「彩虹镭射」；
+  内部 id `twin`、源工程 `双面闪卡.blend`、历史文档保持原样。着色器与渲染零改动。版本 → v0.1.3（bugfix：显示名）。
+
+### 回溯点文件路径
+
+| 类别 | 路径 |
+|---|---|
+| 页面 | `index.html`（效果选项、版本徽章 / 页脚） |
+| 算法/交互 | `js/core.js`（`EFFECTS.twin.name`）、`js/app.js`（`VERSION`） |
+| 测试 | `test/capture_site.mjs`、`test/ui_upload.mjs`、`docs/analysis/test_v0-1-3.log` |
+| 说明 | `README.md`、`docs/archive/version/v0-1-3.md`、`docs/archive/CHANGELOG.md` |
+
+### git commit 信息（本版本 commit 位置总结）
+
+| 序 | 类型 | 短哈希 | 完整哈希 | 说明 |
+|---|---|---|---|---|
+| H1 | code | `b7ee46c` | `b7ee46c98cebd4ec4b9072584eb02578716beaef` | fix: v0.1.3 效果显示名「双面闪卡」改为「彩虹镭射」 |
+| H2 | docs | `«H2»` | `«H2full»` | docs: v0.1.3 变更文档 + 开发者日志（六回溯点齐全） |
+| H3 | bookkeeping | 本条记录所在提交 | — | chore: 在 CHANGELOG 回填 v0.1.3 的 H2 哈希，闭合回溯链 |
+
+> 验证结论：`node test/validate.mjs` → ALL PASS（40 项）；`node test/with-browser.mjs test/smoke.mjs test/capture_truth.mjs test/capture_probes.mjs test/capture_bandflip.mjs test/ui_upload.mjs test/capture_site.mjs` → 全部 ALL PASS（83 项），合计 123 项。完整日志见 `docs/analysis/test_v0-1-3.log`。
+> 新断言：下拉选项文字「彩虹镭射」、统计胶囊「效果 彩虹镭射」、版本徽章 v0.1.3。
+
+---
+
 ## v0.1.2 — 页脚署名 Veyr + 页面去掉 blend 字样与效果介绍
 
 - **时间点**：2026-12-09 14:30 (+0800)
