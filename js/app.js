@@ -1,15 +1,15 @@
 /* app.js — 页面交互：双来源图片（内置素材 / 用户上传）、镭射效果、发光/辉光/曝光、2D 预览 / 3D 自由视角、PNG 导出；
  * 全息卡片：预装模型 / 四张图 → 模型（card.glb + layers/*.png + model.json），叠加特效（箔面 / 扫光 / 描金边 / 闪星），可调视差与特效参数。 */
-import { CardViewer, blendCamera, viewFromCamera } from "./view3d.js";
+import { CardViewer, blendCamera, viewFromCamera, poseView } from "./view3d.js";
 import { buildModel, parseGlb, modelArchive, DEFAULTS } from "../pipeline/core.mjs";
-import { GifWriter } from "./gif.js";
+import { GifWriter, gifPose } from "./gif.js";
 
 (function () {
   "use strict";
   const core = window.HoloCore;
   const MODEL_FX = window.HoloModelFx;
   const { HoloRenderer, orthoView, eyeFromAngles } = window.HoloRender;
-  const VERSION = "v0.6.0";
+  const VERSION = "v0.7.0";
   const THEME_KEY = "holocard-theme";
 
   // 内置素材（assets/presets/）。点击缩略图 = 载入图片 A，图片 B 取下一张（Claude → DeepSeek，与两个 .blend 的默认配对一致）
@@ -245,6 +245,7 @@ import { GifWriter } from "./gif.js";
     $("preview").hidden = is3d || !has;
     $("view3d").hidden = !is3d || !has;
     $("placeholder").hidden = has;
+    $("gifBtn").disabled = !has;
     if (viewer) viewer.setActive(is3d && has);
   }
 
@@ -575,34 +576,97 @@ import { GifWriter } from "./gif.js";
     if (!active && nativeFullscreen) { nativeFullscreen = false; if ($("output").classList.contains("is-fullscreen")) setFullscreen(false); }
   }
 
-  // ---------- 导出 GIF（3D） ----------
+  // ---------- 导出 GIF ----------
+  // 对话框里另起一份 HoloRenderer（与主渲染器同样的效果 / 图片 / 模型）：预览循环播放所选动作，导出时按导出尺寸逐帧渲染。
   const GIF_SIZES = { "360x640": [360, 640], "540x960": [540, 960], "720x1280": [720, 1280] };
+  const GIF_PREVIEW_SECONDS = 3;
+  let gifSession = null; // { renderer, raf, t0, resultUrl }
+
   function gifOptions() {
     const [width, height] = GIF_SIZES[$("gifSize").value] || GIF_SIZES["540x960"];
     return { action: $("gifAction").value, background: $("gifBackground").value, width, height, fps: +$("gifFps").value, seconds: +$("gifSeconds").value };
   }
 
-  /**
-   * 逐帧按固定机位渲染 3D 卡片并编码成 GIF（循环播放）。返回 { bytes, frames, width, height }。
-   * 动作：sway = 左右摆动（环带扫过整张卡，双卡会换图）；spin = 自动旋转一整圈。
-   */
+  function sizeGifPreview() {
+    const s = gifSession;
+    if (!s) return;
+    const cv = s.renderer.canvas, dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.max(2, Math.round(cv.clientWidth * dpr)), h = Math.max(2, Math.round(cv.clientHeight * dpr));
+    if (cv.width !== w || cv.height !== h) s.renderer.resize(w, h);
+  }
+
+  function startGifPreview() {
+    const s = gifSession;
+    if (!s) return;
+    cancelAnimationFrame(s.raf);
+    s.t0 = performance.now();
+    const tick = (now) => {
+      if (gifSession !== s) return;
+      s.raf = requestAnimationFrame(tick);
+      const r = s.renderer, t = ((now - s.t0) / 1000 / GIF_PREVIEW_SECONDS) % 1;
+      const { yaw, pitch } = gifPose($("gifAction").value, t);
+      r.setParams({ background: $("gifBackground").value });
+      r.render(poseView(yaw, pitch, r.canvas.width, r.canvas.height, r.extent, (now - s.t0) / 1000));
+    };
+    s.raf = requestAnimationFrame(tick);
+  }
+
+  /** 改了任何选项：清掉成品，回到实时预览。 */
+  function resetGifResult() {
+    const s = gifSession;
+    if (!s) return;
+    if (s.resultUrl) { URL.revokeObjectURL(s.resultUrl); s.resultUrl = null; }
+    $("gifResult").hidden = true; $("gifResult").removeAttribute("src");
+    $("gifPreview").hidden = false;
+    $("gifExportBtn").hidden = false; $("gifExportBtn").disabled = false;
+    $("gifSaveLink").hidden = true; $("gifCancelBtn").textContent = "取消";
+    $("gifProgress").textContent = "";
+    sizeGifPreview();
+    startGifPreview();
+  }
+
+  function openGifDialog() {
+    const has = !glError && (state.mode === "model" ? !!state.model.built : !!state.a);
+    if (!has) return;
+    closeGifDialog();
+    $("gifDialog").hidden = false;
+    $("gifBackground").value = state.background;
+    try {
+      const r = new HoloRenderer($("gifPreview"));
+      if (state.mode === "model") { r.setModel(modelView(state.model.built)); r.setModelParams(modelFxView()); }
+      else { r.setEffect(state.effect); r.setParams(params()); if (state.a) r.setImage("a", state.a); if (state.b) r.setImage("b", state.b); }
+      gifSession = { renderer: r, raf: 0, t0: 0, resultUrl: null };
+      resetGifResult();
+    } catch (e) {
+      $("gifDialog").hidden = true;
+      showPlaceholder("导出 GIF 失败：" + e.message);
+    }
+  }
+
+  function closeGifDialog() {
+    const s = gifSession;
+    gifSession = null;
+    if (s) { cancelAnimationFrame(s.raf); if (s.resultUrl) URL.revokeObjectURL(s.resultUrl); s.renderer.dispose(); }
+    $("gifDialog").hidden = true;
+  }
+
+  /** 逐帧按固定机位渲染卡片并编码成 GIF（循环播放）。返回 { bytes, frames, width, height }。 */
   async function exportGif(opts = gifOptions(), onProgress = () => {}) {
-    if (!viewer || !viewer.renderer.hasContent()) throw new Error("3D 视图里没有内容");
+    const s = gifSession;
+    if (!s) throw new Error("请先打开「导出 GIF」");
     const { action, background, width, height, fps, seconds } = opts;
     const frames = Math.max(2, Math.round(fps * seconds));
-    const r = viewer.renderer;
-    const keep = { background: r.params.background, w: viewer.canvas.width, h: viewer.canvas.height };
-    viewer.setActive(false); // 导出期间停掉 3D 渲染循环，免得和逐帧渲染抢画布
+    const r = s.renderer;
+    cancelAnimationFrame(s.raf); // 导出期间停掉预览循环
     try {
       r.setParams({ background });
       r.resize(width, height);
       const writer = new GifWriter({ width, height, delay: 1000 / fps, transparent: background === "transparent" });
       const half = height >> 1;
       for (let i = 0; i < frames; i++) {
-        const t = i / frames, a = t * Math.PI * 2;
-        const yaw = action === "spin" ? a : 0.45 * Math.sin(a);
-        const pitch = action === "spin" ? 0.08 : 0.05 + 0.08 * Math.sin(a + 1.0);
-        const px = viewer.renderPose(yaw, pitch, t * seconds); // readPixels 自下而上
+        const t = i / frames, { yaw, pitch } = gifPose(action, t);
+        r.render(poseView(yaw, pitch, width, height, r.extent, t * seconds));
+        const px = r.readPixels(); // 自下而上
         for (let y = 0; y < half; y++) { // 翻成自上而下
           const top = y * width * 4, bot = (height - 1 - y) * width * 4;
           for (let x = 0; x < width * 4; x++) { const tmp = px[top + x]; px[top + x] = px[bot + x]; px[bot + x] = tmp; }
@@ -613,33 +677,31 @@ import { GifWriter } from "./gif.js";
       }
       return { bytes: writer.finish(), frames, width, height };
     } finally {
-      r.setParams({ background: keep.background });
-      viewer.resize();
-      viewer.setActive(true);
+      sizeGifPreview(); // 预览画布恢复成对话框里的显示尺寸
     }
   }
 
-  function openGifDialog() {
-    $("gifBackground").value = state.background;
-    $("gifProgress").textContent = "";
-    $("gifExportBtn").disabled = false;
-    $("gifDialog").hidden = false;
-  }
-  function closeGifDialog() { $("gifDialog").hidden = true; }
-
   async function runGifExport() {
+    const s = gifSession;
+    if (!s) return;
     const btn = $("gifExportBtn");
     btn.disabled = true;
     try {
       const { bytes, frames } = await exportGif(gifOptions(), (k) => { $("gifProgress").textContent = `正在导出… ${Math.round(k * 100)}%`; });
-      const url = URL.createObjectURL(new Blob([bytes], { type: "image/gif" }));
-      triggerDownload(url, `${baseName()}-3d-${$("gifAction").value}.gif`);
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      if (gifSession !== s) return; // 导出期间对话框被关了
+      s.resultUrl = URL.createObjectURL(new Blob([bytes], { type: "image/gif" }));
+      const img = $("gifResult");
+      img.src = s.resultUrl; img.hidden = false;
+      $("gifPreview").hidden = true;
+      const a = $("gifSaveLink");
+      a.href = s.resultUrl; a.download = `${baseName()}-${$("gifAction").value}.gif`; a.hidden = false;
+      btn.hidden = true;
+      $("gifCancelBtn").textContent = "关闭";
       $("gifProgress").textContent = `已导出 ${frames} 帧 · ${(bytes.length / 1048576).toFixed(1)} MB`;
     } catch (e) {
       $("gifProgress").textContent = "导出失败：" + e.message;
+      btn.disabled = false;
     }
-    btn.disabled = false;
   }
 
   // ---------- 素材 / 上传 ----------
@@ -767,6 +829,8 @@ import { GifWriter } from "./gif.js";
     $("gifBtn").addEventListener("click", openGifDialog);
     $("gifExportBtn").addEventListener("click", runGifExport);
     $("gifCancelBtn").addEventListener("click", closeGifDialog);
+    $("gifCloseBtn").addEventListener("click", closeGifDialog);
+    for (const id of ["gifAction", "gifBackground", "gifSize", "gifFps", "gifSeconds"]) $(id).addEventListener("change", resetGifResult);
     $("fullscreenBtn").addEventListener("click", () => setFullscreen(true));
     $("exitFullscreenBtn").addEventListener("click", () => setFullscreen(false));
     document.addEventListener("fullscreenchange", onFullscreenChange);
@@ -839,6 +903,23 @@ import { GifWriter } from "./gif.js";
       get renderer() { return renderer2d; },
       get viewer() { return viewer; },
       generate, setViewMode, setMode, draw2d, view2d, buildModelNow, loadPrebuilt, exportGif,
+      /** 自动化：打开对话框并按 opts 导出，返回 { frames, width, height, size, b64, decoded, mean, opaque, corner }（不点「保存」）。 */
+      async gifExport(o) {
+        if (!gifSession) openGifDialog();
+        const { bytes, frames, width, height } = await exportGif(o || gifOptions());
+        const bmp = await createImageBitmap(new Blob([bytes], { type: "image/gif" }));
+        const cv = document.createElement("canvas");
+        cv.width = bmp.width; cv.height = bmp.height;
+        const ctx = cv.getContext("2d");
+        ctx.drawImage(bmp, 0, 0);
+        const d = ctx.getImageData(0, 0, cv.width, cv.height).data;
+        let opaque = 0, sum = 0;
+        for (let i = 0; i < d.length; i += 4) { if (d[i + 3] > 0) opaque++; sum += d[i] + d[i + 1] + d[i + 2]; }
+        let s = "";
+        for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+        return { frames, width, height, size: bytes.length, b64: btoa(s), decoded: [bmp.width, bmp.height], opaque: opaque / (d.length / 4), mean: sum / (d.length / 4 * 3), corner: d[3] };
+      },
+      get gifSession() { return gifSession; },
       setFixed(v) { state.fixed = v; },
       /** 自动化：模型的调试输出（0 合成 / 1 主体遮罩 / 2 文字遮罩 / 3 背景 / 4 线描墨线 / 5 主体采样坐标 / 6 描金边 / 7 扫光）。 */
       setModelDebug(n) { state.fixed = Object.assign({ yaw: 0, pitch: 0, dist: 0, scale: 0, w: 0, h: 0 }, state.fixed || {}, { modelDebug: n }); },

@@ -43,6 +43,27 @@ export function blendCamera(aspect) {
   return cam;
 }
 
+const poseCam = new THREE.PerspectiveCamera(35, 1, 0.1, 500);
+
+/** 按给定角度生成一帧的 view（卡居中、按 extent 与画布宽高比取景），供 GIF 导出 / 预览用。 */
+export function poseView(yaw, pitch, width, height, extent, time = 0, fov = 35) {
+  const tan = Math.tan(THREE.MathUtils.degToRad(fov) / 2);
+  const aspect = width / height;
+  const dist = Math.max((extent[1] * MARGIN) / tan, (extent[0] * MARGIN) / (tan * aspect));
+  const cam = poseCam;
+  cam.fov = fov;
+  cam.aspect = aspect;
+  cam.near = Math.max(0.05, dist / 200);
+  cam.far = dist * 10 + 20;
+  const cp = Math.cos(pitch);
+  cam.position.set(dist * Math.sin(yaw) * cp, dist * Math.sin(pitch), dist * Math.cos(yaw) * cp);
+  cam.lookAt(0, 0, 0);
+  cam.updateProjectionMatrix();
+  const v = viewFromCamera(cam, height);
+  v.time = time;
+  return v;
+}
+
 export class CardViewer {
   constructor(container) {
     this.container = container;
@@ -135,27 +156,12 @@ export class CardViewer {
   }
 
   /**
-   * 导出用：按给定角度渲染一帧到当前画布（按画布宽高比重新取景，不改动用户的轨道视角）。
-   * 返回像素（RGBA，自下而上）。调用前先用 renderer.resize() 设好导出尺寸。
+   * 导出用：按给定角度生成一帧的 view（卡居中、按 extent 与画布宽高比取景），交给 HoloRenderer.render()。
+   * 不依赖 3D 视图，也不改动用户的轨道视角。
    */
   renderPose(yaw, pitch, time) {
-    const r = this.renderer, half = r.extent;
-    const tan = Math.tan(THREE.MathUtils.degToRad(this.camera.fov) / 2);
-    const aspect = this.canvas.width / this.canvas.height;
-    const dist = Math.max((half[1] * MARGIN) / tan, (half[0] * MARGIN) / (tan * aspect));
-    const cam = this._poseCam || (this._poseCam = new THREE.PerspectiveCamera(this.camera.fov, 1, 0.1, 500));
-    cam.fov = this.camera.fov;
-    cam.aspect = aspect;
-    cam.near = Math.max(0.05, dist / 200);
-    cam.far = dist * 10 + 20;
-    const cp = Math.cos(pitch);
-    cam.position.set(dist * Math.sin(yaw) * cp, dist * Math.sin(pitch), dist * Math.cos(yaw) * cp);
-    cam.lookAt(0, 0, 0);
-    cam.updateProjectionMatrix();
-    const v = viewFromCamera(cam, this.canvas.height);
-    v.time = time || 0;
-    r.render(v);
-    return r.readPixels();
+    this.renderer.render(poseView(yaw, pitch, this.canvas.width, this.canvas.height, this.renderer.extent, time, this.camera.fov));
+    return this.renderer.readPixels();
   }
 
   _loop() {

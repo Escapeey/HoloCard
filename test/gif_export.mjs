@@ -1,4 +1,4 @@
-/* gif_export.mjs — 3D 模式导出 GIF（无头 Chrome，真实 GPU）：结构、帧数、尺寸、延时、透明背景、浏览器能解码、导出后画布恢复。
+/* gif_export.mjs — 导出 GIF（无头 Chrome，真实 GPU）：按钮位置、对话框实时预览、导出结果、文件结构、透明背景、成品可解码。
  * 前置: node test/with-browser.mjs test/gif_export.mjs
  */
 import { newTab, connect, sleep } from "./cdp.mjs";
@@ -21,28 +21,26 @@ async function open(query, ready) {
   await c.waitEvent("Page.loadEventFired");
   await c.until(ready, 60000);
 }
+const preview = () => c.eval(`(() => { const s = HoloApp.gifSession, cv = s.renderer.canvas, p = s.renderer.readPixels(); let sum = 0; for (let i = 0; i < p.length; i += 4) sum += p[i] + p[i + 1] + p[i + 2]; return JSON.stringify({ open: !document.getElementById('gifDialog').hidden, w: cv.width, h: cv.height, css: [cv.clientWidth, cv.clientHeight], mean: sum / (p.length / 4 * 3), err: s.renderer.gl.getError() }); })()`);
 
-// 页面里：导出 → 浏览器自己解码第一帧 → 返回统计 + 整份 GIF 的 base64
-const run = (opts) => c.eval(`(async () => {
-  const v = HoloApp.viewer, r = v.renderer;
-  const before = { w: v.canvas.width, h: v.canvas.height, bg: r.params.background };
-  const { bytes, frames, width, height } = await HoloApp.exportGif(${JSON.stringify(opts)});
-  const after = { w: v.canvas.width, h: v.canvas.height, bg: r.params.background };
-  const bmp = await createImageBitmap(new Blob([bytes], { type: "image/gif" }));
-  const cv = document.createElement("canvas"); cv.width = bmp.width; cv.height = bmp.height;
-  const ctx = cv.getContext("2d"); ctx.drawImage(bmp, 0, 0);
-  const d = ctx.getImageData(0, 0, cv.width, cv.height).data;
-  let opaque = 0, sum = 0;
-  for (let i = 0; i < d.length; i += 4) { if (d[i + 3] > 0) opaque++; sum += d[i] + d[i + 1] + d[i + 2]; }
-  let s = "";
-  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
-  return JSON.stringify({ frames, width, height, size: bytes.length, before, after, decoded: [bmp.width, bmp.height], opaque: opaque / (d.length / 4), mean: sum / (d.length / 4 * 3), corner: d[3], glError: r.gl.getError(), b64: btoa(s) });
-})()`);
+// ---------- 1) 入口：和「下载 PNG」并排 ----------
+await open("?preset=Claude&b=DeepSeek&mode=dual&effect=twin", `!!(window.HoloApp && HoloApp.state.a && HoloApp.state.b && HoloApp.renderer.hasImages())`);
+const place = JSON.parse(await c.eval(`(() => { const g = document.getElementById('gifBtn'), d = document.getElementById('downloadBtn'); const a = g.getBoundingClientRect(), b = d.getBoundingClientRect(); return JSON.stringify({ sameRow: Math.abs(a.top - b.top) < 2 && a.right <= b.left + 1, sameHeight: Math.abs(a.height - b.height) < 1, disabled: g.disabled, text: g.textContent, inActions: !!g.closest('.output-actions'), inBar: !!g.closest('.view3d-bar') }); })()`));
+check("「导出 GIF」和「下载 PNG」并排、同样式；有内容时可用", place.sameRow && place.sameHeight && !place.disabled && place.text === "导出 GIF" && place.inActions && !place.inBar, JSON.stringify(place));
 
-// ---------- 1) 双卡 + 彩虹镭射：左右摆动 ----------
-await open("?preset=Claude&b=DeepSeek&mode=dual&effect=twin&view=3d", `!!(window.HoloApp && HoloApp.state.a && HoloApp.state.b && HoloApp.viewer && HoloApp.viewer.renderer.hasContent())`);
+// ---------- 2) 对话框：实时预览 ----------
+await c.eval(`document.getElementById('gifBtn').click()`);
+await c.until(`!!HoloApp.gifSession && HoloApp.gifSession.renderer.hasContent()`, 30000);
+await sleep(700);
+let pv = JSON.parse(await preview());
+check("点按钮打开对话框：预览画布实时渲染（非黑、尺寸 = 显示尺寸）", pv.open && pv.mean > 5 && pv.w === pv.css[0] && pv.h === pv.css[1] && pv.err === 0, `画布 ${pv.w}×${pv.h}，mean ${pv.mean.toFixed(1)}`);
+await c.eval(`(() => { const e = document.getElementById('gifAction'); e.value = 'spin'; e.dispatchEvent(new Event('change', { bubbles: true })); })()`);
 await sleep(500);
-const sway = JSON.parse(await run({ action: "sway", background: "dark", width: 360, height: 640, fps: 12, seconds: 2 }));
+pv = JSON.parse(await preview());
+check("改动作后预览继续渲染", pv.mean > 5 && pv.err === 0, `mean ${pv.mean.toFixed(1)}`);
+
+// ---------- 3) 导出（钩子）：双卡 + 彩虹镭射，左右摆动 ----------
+const sway = await c.eval(`HoloApp.gifExport({ action: "sway", background: "dark", width: 360, height: 640, fps: 12, seconds: 2 })`);
 const g1 = parseGif(Buffer.from(sway.b64, "base64"));
 check("GIF89a、360×640、24 帧（12 fps × 2 秒）、循环播放", g1.sig === "GIF89a" && g1.width === 360 && g1.height === 640 && g1.frames.length === 24 && sway.frames === 24 && g1.loop === 0 && g1.end, `${(sway.size / 1024).toFixed(0)} KB`);
 check("每帧全幅、延时 8 百分秒（≈12 fps）、不透明帧没有透明标志", g1.frames.every((f) => f.x === 0 && f.y === 0 && f.w === 360 && f.h === 640 && f.gce.delay === 8 && (f.gce.packed & 1) === 0));
@@ -53,32 +51,35 @@ check("浏览器能解码：尺寸一致、画面非黑", sway.decoded[0] === 36
   for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) diff++;
   check("画面在动：第 0 帧与第 6 帧（摆到另一侧）不同", a.length === 360 * 640 && b.length === 360 * 640 && diff / a.length > 0.05, `${(diff / a.length * 100).toFixed(0)}% 像素不同`);
 }
-check("导出后画布尺寸与背景恢复、无 GL 错误", sway.before.w === sway.after.w && sway.before.h === sway.after.h && sway.before.bg === sway.after.bg && sway.glError === 0, `${sway.before.w}×${sway.before.h} ${sway.before.bg}`);
+pv = JSON.parse(await preview());
+check("导出后预览画布恢复成显示尺寸、无 GL 错误", pv.w === pv.css[0] && pv.h === pv.css[1] && pv.err === 0, `${pv.w}×${pv.h}`);
 
-// ---------- 2) 透明背景 ----------
-const tr = JSON.parse(await run({ action: "sway", background: "transparent", width: 360, height: 640, fps: 12, seconds: 1 }));
+// ---------- 4) 透明背景 ----------
+const tr = await c.eval(`HoloApp.gifExport({ action: "sway", background: "transparent", width: 360, height: 640, fps: 12, seconds: 1 })`);
 const g2 = parseGif(Buffer.from(tr.b64, "base64"));
 check("透明背景：GCE 标了透明 + 处置方式 2；解码后四角是透明的", g2.frames.length === 12 && g2.frames.every((f) => (f.gce.packed & 1) === 1 && ((f.gce.packed >> 2) & 7) === 2) && tr.corner === 0 && tr.opaque > 0.2 && tr.opaque < 0.95, `不透明 ${(tr.opaque * 100).toFixed(0)}%`);
 
-// ---------- 3) 界面：按钮打开对话框、选项、导出、取消 ----------
-const dlg = () => c.eval(`JSON.stringify({ open: !document.getElementById('gifDialog').hidden, text: document.getElementById('gifProgress').textContent, btn: document.getElementById('gifBtn').textContent })`);
-await c.eval(`document.getElementById('gifBtn').click()`);
-let d = JSON.parse(await dlg());
-check("3D 工具条有「导出 GIF」按钮，点击打开对话框", d.open && d.btn === "导出 GIF");
+// ---------- 5) 界面流程：导出 → 成品预览 + 保存链接 → 改选项清掉 → 关闭 ----------
 await c.eval(`(() => { const set = (id, v) => { const e = document.getElementById(id); e.value = v; }; set('gifAction', 'spin'); set('gifBackground', 'dark'); set('gifSize', '360x640'); set('gifFps', '12'); set('gifSeconds', '2'); document.getElementById('gifExportBtn').click(); })()`);
-await c.until(`/已导出 24 帧/.test(document.getElementById('gifProgress').textContent)`, 120000);
-d = JSON.parse(await dlg());
-check("点「导出」：完成后显示帧数与体积", d.open && /已导出 24 帧 · [\d.]+ MB/.test(d.text), d.text);
-await c.eval(`document.getElementById('gifCancelBtn').click()`);
-d = JSON.parse(await dlg());
-check("点「取消」：对话框关闭", !d.open);
+await c.until(`!document.getElementById('gifSaveLink').hidden && document.getElementById('gifResult').naturalWidth > 0`, 120000);
+const ui = () => c.eval(`JSON.stringify({ text: document.getElementById('gifProgress').textContent, w: document.getElementById('gifResult').naturalWidth, h: document.getElementById('gifResult').naturalHeight, dl: document.getElementById('gifSaveLink').download, href: document.getElementById('gifSaveLink').href.slice(0, 5), save: !document.getElementById('gifSaveLink').hidden, exportBtn: !document.getElementById('gifExportBtn').hidden, cancel: document.getElementById('gifCancelBtn').textContent, canvas: !document.getElementById('gifPreview').hidden, img: !document.getElementById('gifResult').hidden })`);
+let u = JSON.parse(await ui());
+check("点「导出」：成品预览 + 「保存 GIF」链接 + 帧数与体积", /已导出 24 帧 · [\d.]+ MB/.test(u.text) && u.w === 360 && u.h === 640 && /\.gif$/.test(u.dl) && u.href === "blob:" && u.save && !u.exportBtn && u.img && !u.canvas && u.cancel === "关闭", JSON.stringify(u));
+await c.eval(`(() => { const e = document.getElementById('gifFps'); e.value = '15'; e.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+u = JSON.parse(await ui());
+check("改选项：成品清掉、回到实时预览", !u.save && u.exportBtn && u.canvas && !u.img && u.cancel === "取消");
+await c.eval(`document.getElementById('gifCloseBtn').click()`);
+const closed = JSON.parse(await c.eval(`JSON.stringify({ dialog: document.getElementById('gifDialog').hidden, session: HoloApp.gifSession === null })`));
+check("关闭：对话框隐藏、预览渲染器释放", closed.dialog && closed.session);
 
-// ---------- 4) 全息卡片 + 经典镭射：自动旋转 ----------
-await open("?mode=model&model=model-sample&fx=classic-holo&view=3d", `!!(window.HoloApp && HoloApp.state.model.built && HoloApp.viewer && HoloApp.viewer.renderer.model)`);
-await sleep(500);
-const spin = JSON.parse(await run({ action: "spin", background: "dark", width: 360, height: 640, fps: 12, seconds: 2 }));
+// ---------- 6) 没有内容时按钮不可用；全息卡片 + 经典镭射：自动旋转 ----------
+await open("?mode=model", `!!window.HoloApp`);
+const none = await c.eval(`document.getElementById('gifBtn').disabled`);
+check("没有内容时「导出 GIF」不可用", none === true);
+await open("?mode=model&model=model-sample&fx=classic-holo", `!!(window.HoloApp && HoloApp.state.model.built && HoloApp.renderer.model)`);
+const spin = await c.eval(`HoloApp.gifExport({ action: "spin", background: "dark", width: 360, height: 640, fps: 12, seconds: 2 })`);
 const g4 = parseGif(Buffer.from(spin.b64, "base64"));
-check("全息卡片 + 经典镭射：自动旋转导出 24 帧、可解码、非黑", g4.frames.length === 24 && spin.decoded[0] === 360 && spin.mean > 5 && spin.glError === 0, `${(spin.size / 1024).toFixed(0)} KB，mean ${spin.mean.toFixed(1)}`);
+check("全息卡片 + 经典镭射：自动旋转导出 24 帧、可解码、非黑", g4.frames.length === 24 && spin.decoded[0] === 360 && spin.mean > 5, `${(spin.size / 1024).toFixed(0)} KB，mean ${spin.mean.toFixed(1)}`);
 
 const errs = c.errors();
 check("no page errors", errs.length === 0, errs.slice(0, 3).join(" | "));

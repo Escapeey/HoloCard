@@ -13,6 +13,15 @@ const CELLS = 1 << 18; // 调色板直方图：每通道 6 位
 const BAYER4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 const DICT = 1 << 20; // LZW 字典：key = (前缀码 << 8) | 字节
 
+/**
+ * 导出动作在循环进度 t（0..1）处的机位（弧度），首尾相接：
+ *   sway  左右摆动 —— 环带扫过整张卡，双卡会换图；spin  自动旋转一整圈。
+ */
+export function gifPose(action, t) {
+  const a = t * Math.PI * 2;
+  return action === "spin" ? { yaw: a, pitch: 0.08 } : { yaw: 0.45 * Math.sin(a), pitch: 0.05 + 0.08 * Math.sin(a + 1.0) };
+}
+
 class ByteSink {
   constructor() { this.buf = new Uint8Array(1 << 16); this.len = 0; }
   _room(n) {

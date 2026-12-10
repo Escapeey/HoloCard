@@ -28,7 +28,7 @@
       <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
       <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
     </button>
-    <span class="badge" id="versionBadge">v0.6.0</span>
+    <span class="badge" id="versionBadge">v0.7.0</span>
   </div>
 </header>
 
@@ -242,6 +242,7 @@
           <button type="button" class="seg-btn" data-view="3d">3D 视图</button>
         </div>
         <button class="btn" id="fullscreenBtn" type="button" title="全屏预览">全屏</button>
+        <button class="btn" id="gifBtn" type="button" disabled>导出 GIF</button>
         <button class="btn primary" id="downloadBtn" type="button" disabled>下载 PNG</button>
       </div>
     </div>
@@ -252,38 +253,44 @@
       <div class="view3d-bar" id="view3dBar" hidden>
         <button class="btn tiny" id="resetViewBtn" type="button">重置视角</button>
         <label class="chk"><input type="checkbox" id="autoRotate"> 自动旋转</label>
-        <button class="btn tiny" id="gifBtn" type="button">导出 GIF</button>
         <span class="hint">拖拽旋转 · 滚轮缩放 · 右键平移</span>
       </div>
     </div>
     <div class="gif-dialog" id="gifDialog" hidden>
       <div class="gif-dialog-card" role="dialog" aria-modal="true" aria-labelledby="gifTitle">
-        <h3 id="gifTitle">导出 GIF</h3>
-        <div class="field">
-          <label for="gifAction">动作</label>
-          <select id="gifAction">
-            <option value="sway">左右摆动</option>
-            <option value="spin">自动旋转</option>
-          </select>
+        <div class="gif-dialog-head">
+          <h3 id="gifTitle">导出 GIF</h3>
+          <button class="btn tiny ghost" id="gifCloseBtn" type="button" aria-label="关闭">✕</button>
         </div>
-        <div class="field">
-          <label for="gifBackground">背景</label>
-          <select id="gifBackground">
-            <option value="dark">深灰</option>
-            <option value="light">浅色</option>
-            <option value="transparent">透明</option>
-          </select>
+        <div class="gif-preview">
+          <canvas id="gifPreview"></canvas>
+          <img id="gifResult" hidden alt="GIF 成品预览">
         </div>
-        <div class="field">
-          <label for="gifSize">尺寸</label>
-          <select id="gifSize">
-            <option value="360x640">360 × 640</option>
-            <option value="540x960" selected>540 × 960</option>
-            <option value="720x1280">720 × 1280</option>
-          </select>
-        </div>
-        <div class="field row2">
-          <div>
+        <div class="gif-fields">
+          <div class="field">
+            <label for="gifAction">动作</label>
+            <select id="gifAction">
+              <option value="sway">左右摆动</option>
+              <option value="spin">自动旋转</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="gifBackground">背景</label>
+            <select id="gifBackground">
+              <option value="dark">深灰</option>
+              <option value="light">浅色</option>
+              <option value="transparent">透明</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="gifSize">尺寸</label>
+            <select id="gifSize">
+              <option value="360x640">360 × 640</option>
+              <option value="540x960" selected>540 × 960</option>
+              <option value="720x1280">720 × 1280</option>
+            </select>
+          </div>
+          <div class="field">
             <label for="gifFps">帧率</label>
             <select id="gifFps">
               <option value="12">12 fps</option>
@@ -291,7 +298,7 @@
               <option value="20">20 fps</option>
             </select>
           </div>
-          <div>
+          <div class="field">
             <label for="gifSeconds">时长</label>
             <select id="gifSeconds">
               <option value="2">2 秒</option>
@@ -303,6 +310,7 @@
         <div class="hint" id="gifProgress"></div>
         <div class="row">
           <button class="btn primary" id="gifExportBtn" type="button">导出</button>
+          <a class="btn primary" id="gifSaveLink" hidden>保存 GIF</a>
           <button class="btn ghost" id="gifCancelBtn" type="button">取消</button>
         </div>
       </div>
@@ -312,7 +320,7 @@
 </main>
 
 <footer class="foot">
-  <span>HoloCard <span id="footerVersion">v0.6.0</span></span>
+  <span>HoloCard <span id="footerVersion">v0.7.0</span></span>
   <span class="hint">开发者:Veyr</span>
 </footer>
 
