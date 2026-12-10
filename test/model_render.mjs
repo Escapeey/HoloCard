@@ -498,21 +498,19 @@ await sleep(300);
 const fx2 = await c.eval(`HoloApp.viewer.renderer.fx.effect`);
 check("3D 下从双卡切回全息卡片：特效参数跟着带过去", fx2 === "classic-holo", fx2);
 {
-  // 自动旋转按真实时间走：连续 200 次 update(0.05)（共 10 秒）应转过约 7.2°/秒 × 10 秒 × 阻尼稳态系数 0.92 ≈ 66°；
-  // 若按帧数走（不传 deltaTime）只有 200 × 0.126° × 0.92 ≈ 23°。无头环境帧率很低，所以不走渲染循环、直接调 update。
-  const deg = await c.eval(`(() => {
-    const v = HoloApp.viewer, c = v.camera.position, az = () => Math.atan2(c.x, c.z);
-    v.setActive(false);
-    v.setAutoRotate(true);
-    for (let i = 0; i < 60; i++) v.controls.update(0.05); // 先跑到稳态
-    const a0 = az();
-    for (let i = 0; i < 200; i++) v.controls.update(0.05);
-    let d = Math.abs(az() - a0) * 180 / Math.PI; if (d > 180) d = 360 - d;
-    v.setAutoRotate(false);
-    v.setActive(true);
-    return d;
-  })()`);
-  check("3D 自动旋转按真实时间走（10 秒 ≈ 66°，按帧走只有 ≈ 23°）", deg > 58 && deg < 72, `实测 ${deg.toFixed(1)}°`);
+  // 3D「自动摆动」：相机按左右摆动的轨迹走（与导出 GIF 的 sway 同一个动作），页面上没有自动旋转
+  const sw = JSON.parse(await c.eval(`(async () => {
+    const v = HoloApp.viewer, wait = (ms) => new Promise(r => setTimeout(r, ms));
+    const box = document.getElementById('autoSway');
+    box.click(); await wait(700);
+    const a = v._swayPose ? v._swayPose.yaw : null;
+    await wait(1200);
+    const b = v._swayPose ? v._swayPose.yaw : null;
+    const on = v.sway, autoRotate = v.controls.autoRotate;
+    box.click(); await wait(200);
+    return JSON.stringify({ a, b, on, autoRotate, off: !v.sway });
+  })()`));
+  check("3D「自动摆动」：相机按左右摆动轨迹走，页面上没有自动旋转", sw.on && sw.off && Math.abs(sw.a) <= 0.45 && Math.abs(sw.b) <= 0.45 && sw.a !== sw.b && sw.autoRotate !== true, `yaw ${sw.a === null ? "?" : sw.a.toFixed(2)} → ${sw.b === null ? "?" : sw.b.toFixed(2)}`);
 }
 
 const errs = c.errors();

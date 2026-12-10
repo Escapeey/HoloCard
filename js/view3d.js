@@ -8,9 +8,11 @@
  */
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { gifPose } from "./gif.js";
 
-// 3D 初始视角与 2D 的「露脸」角度一致：往左偏，镭射环带不压着角色（双卡默认显示图片 A）
-const DEFAULT_DIR = new THREE.Vector3(-0.3, 0.1, 1).normalize();
+// 3D 初始视角：正视略俯（与 2D 默认视角一致，镭射环带在卡面中间）
+const DEFAULT_DIR = new THREE.Vector3(0, 0.1, 1).normalize();
+const SWAY_SECONDS = 4; // 3D「自动摆动」一个来回的时长
 const MARGIN = 1.2;
 const MAX_DPR = 2;
 const MAX_SIDE = 2560;
@@ -80,9 +82,19 @@ export class CardViewer {
     this.controls = new OrbitControls(this.camera, this.canvas);
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.08;
-    this.controls.autoRotateSpeed = 1.2;
     this.controls.minDistance = 1.5;
     this.controls.maxDistance = 80;
+    this.sway = false; // 自动摆动（左右摆动，与导出 GIF 的 sway 同一个动作）；页面上没有自动旋转
+    this._swayT0 = 0;
+    this._swayPose = null;
+    this.onSwayChange = null;
+    // 用户一开始拖拽就停掉摆动，并从当前摆到的角度接过去（不跳）
+    this.controls.addEventListener("start", () => {
+      if (!this.sway) return;
+      this._applySwayPose();
+      this.sway = false;
+      if (this.onSwayChange) this.onSwayChange(false);
+    });
 
     this._ro = new ResizeObserver(() => this.resize());
     this._ro.observe(container);
@@ -126,7 +138,25 @@ export class CardViewer {
   }
 
   resetView() { this._frame(true); if (this.active) this._renderOnce(); }
-  setAutoRotate(on) { this.controls.autoRotate = !!on; }
+
+  /** 自动摆动：相机按「左右摆动」的轨迹走（与导出 GIF 的 sway 同一个动作）。 */
+  setAutoSway(on) {
+    on = !!on;
+    if (this.sway && !on) this._applySwayPose();
+    this.sway = on;
+    this._swayT0 = performance.now();
+    if (this.active) this._renderOnce();
+  }
+
+  /** 把轨道相机摆到最近一次摆动的角度（距离不变），用户接着拖拽时从这里开始。 */
+  _applySwayPose() {
+    const p = this._swayPose;
+    if (!p) return;
+    const d = this.camera.position.length();
+    this.camera.position.set(d * Math.sin(p.yaw) * Math.cos(p.pitch), d * Math.sin(p.pitch), d * Math.cos(p.yaw) * Math.cos(p.pitch));
+    this.camera.lookAt(0, 0, 0);
+    this.controls.update();
+  }
 
   // ---------- 生命周期 ----------
   setActive(on) {
@@ -167,8 +197,14 @@ export class CardViewer {
   _loop() {
     if (!this.active) return;
     this._raf = requestAnimationFrame(() => this._loop());
-    // 自动旋转按真实时间走（OrbitControls.update(deltaTime)），不按帧数走：帧率波动时转速不变，画面不抖
     const now = performance.now();
+    if (this.sway && this.renderer.hasContent()) { // 自动摆动：按真实时间取摆动轨迹上的角度
+      const t = ((now - this._swayT0) / 1000 / SWAY_SECONDS) % 1;
+      this._swayPose = gifPose("sway", t);
+      this.renderer.render(poseView(this._swayPose.yaw, this._swayPose.pitch, this.canvas.width, this.canvas.height, this.renderer.extent, (now - this._t0) / 1000, this.camera.fov));
+      this._last = now;
+      return;
+    }
     const dt = Math.min(0.1, (now - this._last) / 1000); // 封顶 0.1 秒，免得切回标签页时跳一大步
     this._last = now;
     this.controls.update(dt);

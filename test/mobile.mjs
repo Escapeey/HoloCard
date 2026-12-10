@@ -55,18 +55,28 @@ check("滚到底：最后一个按钮在视口内、没有被吸顶的预览挡�
 await c.eval(`window.scrollTo(0, 0)`);
 await sleep(200);
 
-// 触摸倾斜：在预览区横向拖动
+// 触摸拖动：「自动摆动」下锁定；「固定视角」下手指按住预览区拖动，卡片跟着走，松手后停在最后的位置
 const y = Math.round(s.wrap.top + s.wrap.h / 2);
+const sway = (v) => c.eval(`(() => { const e = document.getElementById('sway'); e.value = '${v}'; e.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+await touch("touchStart", 80, y);
+await touch("touchMove", 330, y);
+await sleep(900);
+let t = JSON.parse(await layout());
+check("自动摆动：手指拖动不起作用（锁定）", !t.dragging && Math.abs(t.yaw) <= 0.11, `yaw ${t.yaw.toFixed(2)}`);
+await touch("touchEnd", 330, y);
+await sway("fixed");
+await sleep(600);
 await touch("touchStart", 80, y);
 await touch("touchMove", 200, y);
 await touch("touchMove", 330, y);
 await sleep(1000);
-let t = JSON.parse(await layout());
-check("手指按住预览区拖动：卡片跟着走", t.dragging && t.yaw > 0.3, `yaw ${t.yaw.toFixed(2)}`);
-await touch("touchEnd", 330, y);
-await sleep(1600);
 t = JSON.parse(await layout());
-check("松手后回到自动摆动", !t.dragging && t.yaw >= -0.41 && t.yaw <= -0.19, `yaw ${t.yaw.toFixed(2)}`);
+check("固定视角：手指按住预览区拖动，卡片跟着走", t.dragging && t.yaw > 0.3, `yaw ${t.yaw.toFixed(2)}`);
+await touch("touchEnd", 330, y);
+await sleep(1200);
+t = JSON.parse(await layout());
+check("松手后停在最后的位置（不回弹）", !t.dragging && t.yaw > 0.3, `yaw ${t.yaw.toFixed(2)}`);
+await sway("auto");
 
 // 全屏预览（无头环境里 Fullscreen API 会被拒绝 → 走 CSS 固定定位的退化路径）
 await c.eval(`document.getElementById('fullscreenBtn').click()`);

@@ -9,7 +9,7 @@ import { GifWriter, gifPose } from "./gif.js";
   const core = window.HoloCore;
   const MODEL_FX = window.HoloModelFx;
   const { HoloRenderer, orthoView, eyeFromAngles } = window.HoloRender;
-  const VERSION = "v0.8.1";
+  const VERSION = "v0.9.0";
   const THEME_KEY = "holocard-theme";
 
   // 内置素材（assets/presets/）。点击缩略图 = 载入图片 A，图片 B 取下一张（Claude → DeepSeek，与两个 .blend 的默认配对一致）
@@ -32,9 +32,9 @@ import { GifWriter, gifPose } from "./gif.js";
   const LAYER_LABEL = { background: "背景", subject: "主体", text: "文字", lineart: "线描图" };
   const MODEL_DIR = "assets/models/";
   const MODEL_GAINS = { line: 1.8, sweep: 1.2, spark: 1, bloom: 1 }; // 特效各滑杆的默认值（描金边 / 扫光按用户要求调高）
-  // 预览的「露脸」角度：正视时镭射环带正好压在角色身上（双卡还会被切成 A/B 两半），往左偏约 17° 环带就退到左下角，角色完整露出。
-  // 自动摆动只在这个角度附近小幅摆动；想看环带扫过整张卡、想看双卡换图，用「跟随鼠标」或 3D 视图。
-  const VIEW_HOME = { yaw: -0.3, pitch: 0.03 };
+  // 2D 预览的默认视角：正视 —— 镭射环带在卡面中间。自动摆动在正视附近小幅摆动（锁定，不能手动控制）；
+  // 「固定视角」下可以按住左键拖动，松手后停在最后的位置。
+  const VIEW_HOME = { yaw: 0, pitch: 0 };
   const VIEW_SWAY = { yaw: 0.1, pitch: 0.06 };
 
   const $ = (id) => document.getElementById(id);
@@ -205,9 +205,9 @@ import { GifWriter, gifPose } from "./gif.js";
     if (state.viewMode !== "2d" || state.fixed) { raf = 0; return; }
     raf = requestAnimationFrame(tick);
     const t = (now - state.t0) / 1000;
-    let ty = VIEW_HOME.yaw, tp = VIEW_HOME.pitch;
-    if (state.dragging) { ty = state.tYaw; tp = state.tPitch; } // 按住左键（或手指）拖动：卡片跟着指针走
-    else if (state.sway === "fixed") { /* 固定视角 */ }
+    // 固定视角：停在最后一次拖到的位置（没拖过就是正视）；自动摆动：锁定，不受手动控制
+    let ty, tp;
+    if (state.sway === "fixed") { ty = state.tYaw; tp = state.tPitch; }
     else { ty = VIEW_HOME.yaw + VIEW_SWAY.yaw * Math.sin(t * 0.9); tp = VIEW_HOME.pitch + VIEW_SWAY.pitch * Math.sin(t * 0.63 + 1.0); }
     state.yaw += (ty - state.yaw) * 0.18;
     state.pitch += (tp - state.pitch) * 0.18;
@@ -535,6 +535,7 @@ import { GifWriter, gifPose } from "./gif.js";
       if (!viewer) {
         try {
           viewer = new CardViewer($("view3d"));
+          viewer.onSwayChange = (on) => { $("autoSway").checked = on; }; // 用户一拖拽就自动停掉摆动，勾选框跟着取消
           viewer.setEffect(state.effect);
           viewer.setParams(params());
           if (isModel) { if (state.model.built) viewer.setModel(modelView(state.model.built)); }
@@ -543,7 +544,7 @@ import { GifWriter, gifPose } from "./gif.js";
       }
       // 3D 渲染器是另起的一份：进 3D 时把当前的特效参数带过去（否则从 2D 切过来时特效是「无」）
       if (isModel) viewer.setModelParams(modelFxView());
-      viewer.setAutoRotate($("autoRotate").checked);
+      viewer.setAutoSway($("autoSway").checked);
       showStage();
     } else {
       showStage();
@@ -836,7 +837,7 @@ import { GifWriter, gifPose } from "./gif.js";
     document.addEventListener("fullscreenchange", onFullscreenChange);
     document.addEventListener("webkitfullscreenchange", onFullscreenChange);
     document.addEventListener("keydown", (e) => { if (e.key === "Escape" && $("output").classList.contains("is-fullscreen") && !document.fullscreenElement) setFullscreen(false); });
-    $("autoRotate").addEventListener("change", (e) => viewer && viewer.setAutoRotate(e.target.checked));
+    $("autoSway").addEventListener("change", (e) => viewer && viewer.setAutoSway(e.target.checked));
 
     try {
       renderer2d = new HoloRenderer($("preview"));
@@ -845,7 +846,14 @@ import { GifWriter, gifPose } from "./gif.js";
 
     $("effect").addEventListener("change", (e) => { state.effect = e.target.value; applyEffect(true); generate(); });
     $("background").addEventListener("change", (e) => { state.background = e.target.value; $("modelBackground").value = state.background; applyParams(); draw2d(); });
-    $("sway").addEventListener("change", (e) => { state.sway = e.target.value; state.dragging = false; });
+    // 「视角」：自动摆动（锁定）/ 固定视角（可拖动，停在最后的位置）；镭射卡与全息卡片两个面板共用同一个值
+    const setSway = (v) => {
+      state.sway = v; state.dragging = false;
+      $("sway").value = v; $("modelSway").value = v;
+      if (v === "fixed") { state.tYaw = VIEW_HOME.yaw; state.tPitch = VIEW_HOME.pitch; } // 切到固定视角：平滑回到正视，之后拖到哪儿就停在哪儿
+    };
+    $("sway").addEventListener("change", (e) => setSway(e.target.value));
+    $("modelSway").addEventListener("change", (e) => setSway(e.target.value));
     $("fit").addEventListener("change", (e) => { state.fit = e.target.value; applyParams(); draw2d(); });
     const em = $("emission");
     em.addEventListener("input", () => { state.emission = +em.value; $("emissionVal").textContent = state.emission.toFixed(1); paintRange(em); applyParams(); draw2d(); });
@@ -859,7 +867,7 @@ import { GifWriter, gifPose } from "./gif.js";
     ex.addEventListener("input", () => { state.exposure = +ex.value; $("exposureVal").textContent = state.exposure.toFixed(2); paintRange(ex); applyParams(); draw2d(); });
 
     const wrap = $("canvasWrap");
-    // 2D 预览：按住左键（或手指）拖动，卡片跟着指针走；松手后回到「自动摆动」或「固定视角」
+    // 2D 预览 · 固定视角：按住左键（或手指）拖动，卡片跟着指针走；松手后停在最后的位置。「自动摆动」下锁定，不能手动控制
     const aim = (e) => {
       const r = wrap.getBoundingClientRect();
       state.tYaw = ((e.clientX - r.left) / r.width * 2 - 1) * 0.5;
@@ -867,7 +875,7 @@ import { GifWriter, gifPose } from "./gif.js";
     };
     const endDrag = () => { state.dragging = false; };
     wrap.addEventListener("pointerdown", (e) => {
-      if (state.viewMode !== "2d" || e.button !== 0) return; // 只在 2D 预览里、只认左键（手指也是 0）
+      if (state.viewMode !== "2d" || state.sway !== "fixed" || e.button !== 0) return; // 只在 2D 预览、固定视角、左键（或手指）下才能拖动
       state.dragging = true;
       aim(e);
       try { wrap.setPointerCapture(e.pointerId); } catch (err) { /* 合成事件没有可捕获的指针 */ }
@@ -885,6 +893,8 @@ import { GifWriter, gifPose } from "./gif.js";
     if (["auto", "fixed"].includes(q.get("sway"))) { state.sway = q.get("sway"); $("sway").value = state.sway; }
     // 系统开启「减少动态效果」且用户没显式指定时，默认固定正视（不做自动摆动）
     else if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) { state.sway = "fixed"; $("sway").value = "fixed"; }
+    $("modelSway").value = state.sway;
+    if (state.sway === "fixed") { state.tYaw = VIEW_HOME.yaw; state.tPitch = VIEW_HOME.pitch; }
     if (q.get("fit") === "cover") { state.fit = "cover"; $("fit").value = state.fit; }
     if (q.get("emission")) state.emission = Math.min(core.EFFECTS[state.effect].emission * 2, Math.max(0, +q.get("emission") || 0));
     if (q.get("base")) state.base = Math.min(2, Math.max(0, +q.get("base") || 0)); // 自动化：底图亮度（0 = .blend 原样）
