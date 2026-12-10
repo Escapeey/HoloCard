@@ -5,6 +5,37 @@
 
 ---
 
+## v0.9.2 — 3D 自动摆动时卡片居中；右键平移只移动卡片整体，旋转轴始终是卡片中心
+
+- **时间点**：2026-12-10 15:58 (+0800)
+- **变更文档（回溯点）**：[`docs/archive/version/v0-9-2.md`](version/v0-9-2.md)
+  - 含：改动原因 / 改动方案 / 最终改动方案 / 改动结果 / 遗留事项 / 风险点
+- **改动摘要**：按用户反馈：① 3D 自动摆动时卡片看着偏右 —— 透视下靠近镜头的一侧显得更大，轮廓中心偏向镜头一侧（原来最多偏 14 像素），
+  现在把轮廓校正到画面正中（≤ 1 像素）；② 右键平移不再移动相机，而是把整张卡片（连同特效）在屏幕上平移，
+  旋转轴始终是卡片中心，特效不随平移变化。版本 → v0.9.2（bugfix）。全量 296 项全过。
+
+### 回溯点文件路径
+
+| 类别 | 路径 |
+|---|---|
+| 3D | `js/view3d.js` |
+| 页面 | `index.html`、`js/app.js`（版本号） |
+| 测试 | `test/gif_export.mjs`、`test/capture_site.mjs`、`docs/analysis/test_v0-9-2.log` |
+| 说明 | `README.md`、`docs/archive/version/v0-9-2.md`、`docs/archive/CHANGELOG.md` |
+
+### git commit 信息（本版本 commit 位置总结）
+
+| 序 | 类型 | 短哈希 | 完整哈希 | 说明 |
+|---|---|---|---|---|
+| H1 | code | `8bb7106` | `8bb7106a8546926495dea4b32383205ba1f11c93` | fix: v0.9.2 3D 自动摆动时卡片居中；右键平移只移动卡片整体，旋转轴始终是卡片中心 |
+| H2 | docs | （H3 回填） | （H3 回填） | docs: v0.9.2 变更文档 + 开发者日志（六回溯点齐全） |
+
+> 验证结论：`node test/validate.mjs` → ALL PASS（40 项）；`node test/pipeline.test.mjs` → ALL PASS（73 项）；`node test/gif.test.mjs` → ALL PASS（8 项）；
+> `node test/with-browser.mjs test/smoke.mjs test/capture_truth.mjs test/capture_probes.mjs test/capture_bandflip.mjs test/ui_upload.mjs test/capture_site.mjs test/model_render.mjs test/preview_angle.mjs test/mobile.mjs test/gif_export.mjs` → 全部 ALL PASS（175 项，真实 GPU）。
+> 完整日志见 `docs/analysis/test_v0-9-2.log`。
+
+---
+
 ## v0.9.1 — 2D 自动摆动幅度加大
 
 - **时间点**：2026-12-10 15:17 (+0800)
