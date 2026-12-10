@@ -27,7 +27,7 @@
 | 序 | 类型 | 短哈希 | 完整哈希 | 说明 |
 |---|---|---|---|---|
 | H1 | code | `af1ab5d` | `af1ab5dde759e734b0a49c48506135204a53932d` | fix: v0.7.1 双卡 / 单卡选的镭射效果不再影响全息卡片的显示 |
-| H2 | docs | （H3 回填） | （H3 回填） | docs: v0.7.1 变更文档 + 开发者日志（六回溯点齐全） |
+| H2 | docs | `4ee77d1` | `4ee77d17fa25bd024cf5c44a28003c0917da5454` | docs: v0.7.1 变更文档 + 开发者日志（六回溯点齐全） |
 
 > 验证结论：`node test/validate.mjs` → ALL PASS（40 项）；`node test/pipeline.test.mjs` → ALL PASS（73 项）；`node test/gif.test.mjs` → ALL PASS（8 项）；
 > `node test/with-browser.mjs test/smoke.mjs test/capture_truth.mjs test/capture_probes.mjs test/capture_bandflip.mjs test/ui_upload.mjs test/capture_site.mjs test/model_render.mjs test/preview_angle.mjs test/mobile.mjs test/gif_export.mjs` → 全部 ALL PASS（166 项，真实 GPU）。
