@@ -8,7 +8,7 @@ import { buildModel, parseGlb, modelArchive, DEFAULTS } from "../pipeline/core.m
   const core = window.HoloCore;
   const MODEL_FX = window.HoloModelFx;
   const { HoloRenderer, orthoView, eyeFromAngles } = window.HoloRender;
-  const VERSION = "v0.4.0";
+  const VERSION = "v0.5.0";
   const THEME_KEY = "holocard-theme";
 
   // 内置素材（assets/presets/）。点击缩略图 = 载入图片 A，图片 B 取下一张（Claude → DeepSeek，与两个 .blend 的默认配对一致）
@@ -509,7 +509,7 @@ import { buildModel, parseGlb, modelArchive, DEFAULTS } from "../pipeline/core.m
     if (!model && sel.selectedOptions[0] && sel.selectedOptions[0].hidden) { state.effect = "twin"; sel.value = "twin"; } // 该大类没有的效果回落到彩虹镭射
     if (model) {
       // 模型与镭射卡共用一个渲染器：切到全息卡片时把已载入的模型装上去，没有就清空
-      if (state.model.built) { const v = modelView(state.model.built); if (renderer2d) renderer2d.setModel(v); if (viewer) viewer.setModel(v); }
+      if (state.model.built) { const v = modelView(state.model.built); if (renderer2d) renderer2d.setModel(v); if (viewer) { viewer.setModel(v); viewer.setModelParams(modelFxView()); } }
       else { if (renderer2d) renderer2d.clearModel(); if (viewer) viewer.clearModel(); showPlaceholder("请选择预装模型，或上传背景、主体、文字三张图"); }
     } else {
       if (renderer2d) renderer2d.clearModel();
@@ -539,6 +539,8 @@ import { buildModel, parseGlb, modelArchive, DEFAULTS } from "../pipeline/core.m
           else { if (state.a) viewer.setImage("a", state.a); if (state.b) viewer.setImage("b", state.b); }
         } catch (e) { glError = e.message; showPlaceholder(glError); return; }
       }
+      // 3D 渲染器是另起的一份：进 3D 时把当前的特效参数带过去（否则从 2D 切过来时特效是「无」）
+      if (isModel) viewer.setModelParams(modelFxView());
       viewer.setAutoRotate($("autoRotate").checked);
       showStage();
     } else {

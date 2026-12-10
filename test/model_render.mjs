@@ -180,6 +180,8 @@ check("预装模型载入 → 直接读 model.json + card.glb + layers", s.built
 check("特效下拉：7 个预置；无特效时统计显示「全息卡片 · 无特效」", s.effects.join() === "none,classic-holo,pink-diamond,emerald-aurora,antique-gold,ice-crystal,nebula" && s.stats.startsWith("全息卡片 · 无特效"), s.effects.join());
 check("滑杆初值：描金边 1.8 / 扫光 1.2 / 闪点 1 / 辉光 1；视差 1.25 / 0.5 / −0.1，安全区 1.12 / −0.06 / −0.085", s.sliders.join() === "0,1.8,1.2,1,1,0.5,-0.1,1.25,-0.06,-0.085", s.sliders.join());
 check("无 GL 错误", s.glError === 0, "glError=" + s.glError);
+const home = await c.eval(`JSON.stringify({ href: document.querySelector('.home-link').getAttribute('href'), label: document.querySelector('.home-link').getAttribute('aria-label') })`);
+check("顶栏左上角有返回主页按钮（相对路径 ../，子路径安全）", home === '{"href":"../","label":"返回主页"}', home);
 
 // 「下载模型」的 ZIP：浏览器端压缩 → Node 端读回，与磁盘上的预装模型逐字节比较图层
 {
@@ -373,9 +375,22 @@ await shot("model_diancie_none.png");
 await c.eval(`HoloApp.setModelParams({ effect: "classic-holo" })`);
 await c.eval(`HoloApp.setFixed(null); HoloApp.setViewMode('3d')`);
 await sleep(800);
-const m3 = await c.eval(`(() => { const p = HoloApp.viewer.canvas; const g = HoloApp.viewer.renderer.gl; return JSON.stringify({ w: p.width, h: p.height, err: g.getError(), model: !!HoloApp.viewer.renderer.model }); })()`);
+const m3 = await c.eval(`(() => { const p = HoloApp.viewer.canvas; const g = HoloApp.viewer.renderer.gl; return JSON.stringify({ w: p.width, h: p.height, err: g.getError(), model: !!HoloApp.viewer.renderer.model, fx: HoloApp.viewer.renderer.fx.effect }); })()`);
 const mean3d = await c.eval(`(() => { const p = HoloApp.viewer.renderer.readPixels(); let s = 0; for (let i = 0; i < p.length; i += 4) s += p[i] + p[i + 1] + p[i + 2]; return s / (p.length / 4 * 3); })()`);
 check("3D 视图：模型 + 特效渲染非黑、无 GL 错误", JSON.parse(m3).model && JSON.parse(m3).err === 0 && mean3d > 5, `mean=${mean3d.toFixed(1)} ${m3}`);
+// 从 2D 切到 3D 时特效要带过去：3D 渲染器里的特效 = 当前特效，且画面与「无特效」不同
+const fxDiff = await c.eval(`(() => {
+  const v = HoloApp.viewer, r = v.renderer;
+  const grab = () => { v._renderOnce(); return r.readPixels(); };
+  const a = grab();
+  HoloApp.setModelParams({ effect: "none" });
+  const b = grab();
+  HoloApp.setModelParams({ effect: "classic-holo" });
+  let s = 0;
+  for (let i = 0; i < a.length; i += 4) s += Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]);
+  return s / (a.length / 4 * 3);
+})()`);
+check("2D → 3D：特效参数带进 3D 渲染器（3D 画面与无特效不同）", JSON.parse(m3).fx === "classic-holo" && fxDiff > 1, `3D 特效 ${JSON.parse(m3).fx}，与无特效的平均差 ${fxDiff.toFixed(2)}/255`);
 await shot("model_3d.png");
 
 // ---------- 5) 用户上传四张图；坏输入报错 ----------
@@ -460,6 +475,12 @@ await c.until(`!!HoloApp.state.model.built`, 60000);
 await sleep(600);
 const st2 = JSON.parse(await stage());
 check("随后载入预装模型：3D 画布重新出现", st2.view3d && st2.ph === "" && st2.active, JSON.stringify(st2));
+await c.eval(`document.querySelector('#modeToggle [data-mode=dual]').click()`);
+await sleep(300);
+await c.eval(`document.querySelector('#modeToggle [data-mode=model]').click()`);
+await sleep(300);
+const fx2 = await c.eval(`HoloApp.viewer.renderer.fx.effect`);
+check("3D 下从双卡切回全息卡片：特效参数跟着带过去", fx2 === "classic-holo", fx2);
 {
   // 自动旋转按真实时间走：连续 200 次 update(0.05)（共 10 秒）应转过约 7.2°/秒 × 10 秒 × 阻尼稳态系数 0.92 ≈ 66°；
   // 若按帧数走（不传 deltaTime）只有 200 × 0.126° × 0.92 ≈ 23°。无头环境帧率很低，所以不走渲染循环、直接调 update。
