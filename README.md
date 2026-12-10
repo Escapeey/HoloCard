@@ -1,207 +1,320 @@
-# HoloCard · 镭射卡生成器
+# 技术货架说明 · 镭射卡生成器（HoloCard）
 
-输入图片（内置素材或用户上传），选择**大类**（双卡切换 / 单卡镭射 / 全息卡片），在浏览器里实时生成随视角变化的镭射卡片；或载入 / 构建分层景深的全息卡片模型并叠加特效。
-着色器节点图与合成器（眩光）忠实移植自 Blender 5.2 工程 `双面闪卡.blend` / `密集镭射.blend` / `玻璃碎片镭射.blend`，并用 Blender 渲染真值做逐像素、逐节点的交叉验证。
+> 一句话介绍：一个纯前端的镭射卡生成器——上传图片，浏览器里按 Blender 工程的着色器节点图与合成器实时生成随视角变化的镭射卡；双卡切换、单卡镭射、全息卡片三种模式，还能把四张图构建成与渲染器无关的分层景深卡片模型。
 
-当前版本：**v0.4.0**（v0.1.0：效果大类切换（双卡切换 / 单卡镭射）、新增单卡效果「玻璃碎片镭射」、双卡换图改为由镭射环带驱动 —— 环带扫到哪儿，图就在哪儿换；v0.1.1：玻璃碎片底图提亮 + 「底图亮度」滑杆；v0.1.2：页脚署名 Veyr、页面不再出现 blend 字样、去掉效果介绍；v0.1.3：「双面闪卡」显示名改为「彩虹镭射」；v0.2.0：新增第三大类「全息模型」—— 四张图 → `card.glb` + `layers/*.png` + `model.json` 的独立流水线与最小渲染验证；v0.3.0：改名「全息卡片」、预装模型（示例水晶 / 超级蒂安希）、叠加特效（经典镭射 / 粉钻 / 翡翠极光 / 古金 + 自写的冰晶 / 星云）、描金边、视差与特效滑杆（默认描金边 1.8 / 扫光 1.2 / 主体深度 0.5）；v0.4.0：双卡 / 单卡预览改到「露脸」角度、手机单列布局与全屏预览、GitHub Pages 部署（escapeey.cn/HoloCard/）；全量 259 项全过）
+## 1. 这是什么
 
-## 运行
+### 功能
 
-零依赖、纯前端。任选其一：
+- **输入**：点 8 个内置预设一键载入，或上传自己的图（双卡两张、单卡一张）；全息卡片用预装模型，或四张图（背景 / 主体 / 文字 / 线描图）。
+- **三个大类**：
+  - 双卡切换：图片 A / B 随视角换图，分界线直接长在镭射环带上。
+  - 单卡镭射：一张图 + 镭射效果（彩虹镭射 / 密集镭射 / 玻璃碎片镭射），图本身不随视角变。
+  - 全息卡片：预装模型（示例水晶 / 超级蒂安希）或四张图 → 分层景深卡模型；可叠加特效（无 / 经典镭射 / 粉钻 / 翡翠极光 / 古金 / 冰晶 / 星云），可调视差与特效参数。
+- **参数**：背景、视角（自动摆动 / 跟随鼠标 / 固定角度）、图片适配、发光强度、辉光强度、底图亮度（玻璃碎片）、曝光；全息卡片另有特效强度 / 描金边 / 扫光 / 闪点 / 辉光、主体深度 / 背景深度 / 主体缩放 / 主体位置。
+- **2D 预览 / 3D 视图**：3D 下拖拽旋转、滚轮缩放、右键平移、自动旋转。
+- **导出**：PNG（2D 成品 1620×2880 / 3D 当前视角）；全息卡片模型 ZIP（`card.glb` + `layers/*.png` + `model.json`），或命令行一条命令产出模型目录。
+- **全屏预览**：输出区「全屏」按钮，预览铺满屏幕、右上角退出；手机可用（没有全屏 API 的浏览器退化为页面内铺满）。
+- **手机**：窄屏单列，预览吸在顶部、控件在下面滚动；手指在预览上拖动让卡片倾斜，3D 下单指旋转、双指缩放。
+- **其他**：深色模式（右上角按钮或 `D` 键）。
 
-```bash
-# 方式 A：自带静态服务器（推荐）
-node tools/serve.mjs 8765
-# 打开 http://localhost:8765
+### 目的
 
-# 方式 B：任意静态服务器（内置素材与查找表需经 http 加载）
+把三个 Blender 工程（`双面闪卡.blend` / `密集镭射.blend` / `玻璃碎片镭射.blend`）的着色器节点图与合成器原样搬到浏览器：同一套节点图，网页里实时出结果，并用 Blender 渲染的真值逐像素、逐节点比对过；再把「分层景深的全息卡片」做成与渲染器无关的模型（几何 + 图层 + 参数），特效只在渲染端叠加。零后端、纯静态部署，所有计算都在客户端完成。
+
+### 架构
+
+原生 JavaScript（无框架、无构建）+ WebGL2 + three.js r160（本地化到 `js/vendor/`，经 importmap 解析；只负责 3D 相机与轨道控制，卡片本身由 `render.js` 绘制）。
+
+| 文件 | 行数 | 职责 |
+| --- | --- | --- |
+| `js/core.js` | 955 | 三个效果的节点图参数 + GLSL 生成（材质 / 眩光 / 视图变换），纯函数，浏览器 / Node 双用 |
+| `js/render.js` | 642 | `HoloRenderer`：材质 → 眩光合成器 → 视图变换；全息卡片（角色 / 图层绑定 + 2.5D 视差 + 特效 + Bloom） |
+| `js/modelfx.js` | 389 | 全息卡片特效：七个预置与 GLSL 生成（箔面场 / 色带 / 混合 / 扫光 / 描金边 / 闪星 / 箔闪点） |
+| `js/view3d.js` | 161 | `CardViewer`：three.js 相机 + OrbitControls，按视角生成 `view` 交给 `HoloRenderer` |
+| `js/app.js` | 821 | 状态、三大类、预设与上传、参数绑定、2D / 3D / 全屏、导出、主题 |
+| `pipeline/core.mjs` | 654 | 全息卡片流水线（纯函数，Node 与浏览器共用）：清单、图层登记、校验、卡空间几何、GLB 读写、视差、打包 |
+| `pipeline/build.mjs` / `png.mjs` / `sample.mjs` | 67 / 90 / 127 | 一条命令、零依赖 PNG 读写、合成示例图层 |
+| `css/style.css` | 433 | 奶油乳胶拟物主题（浅色 / 深色两套 token）+ 窄屏单列布局 |
+| `index.html` | 270 | 页面结构：顶栏、大类切换、参数面板、预览区、页脚 |
+
+数据流：
+
+- 镭射卡：图片 → `loadImage()`（最长边缩到 4096）→ `HoloRenderer.setImage()` → 每帧 `render(view)`（节点图 → 眩光 → 视图变换）→ 画布 → 下载 PNG。
+- 全息卡片：四张图 + 清单 → `buildModel()` → `card.glb` + `layers/*.png` + `model.json` → `setModel()`（解析 GLB、按角色建顶点数组、按图层名上传纹理）→ 每帧按视角对每层做 UV 偏移。
+
+测试：`node test/validate.mjs`、`node test/pipeline.test.mjs` 纯 Node；`node test/with-browser.mjs <测试…>` 起静态服务（8767 端口）+ 无头 Chrome 跑 `smoke` / `capture_truth` / `capture_probes` / `capture_bandflip` / `ui_upload` / `capture_site` / `model_render` / `preview_angle` / `mobile`，共 259 项。逐像素对照只在真实 GPU 上有意义，runner 启动时会先确认。
+
+部署：push `main` → GitHub Actions（`.github/workflows/pages.yml`）→ GitHub Pages（子路径 `/HoloCard/`）。
+
+开发规范：版本号 + git commit + 开发者日志 + 变更文档，开发者日志见 [docs/archive/CHANGELOG.md](docs/archive/CHANGELOG.md)，各版本变更文档见 `docs/archive/version/`。
+
+## 2. 在线体验
+
+- 地址：https://escapeey.cn/HoloCard/ （工具导航页：https://escapeey.cn/ ）
+- 建议依次试：
+  1. 点一个内置预设，看右侧的卡。默认视角停在角色露出的角度，镭射环带只在左下角。
+  2. 把「视角」改成「跟随鼠标」，慢慢移动鼠标：环带扫过整张卡，双卡时扫到哪儿图就在哪儿换。
+  3. 切到「单卡镭射」，依次换彩虹镭射 / 密集镭射 / 玻璃碎片镭射；玻璃碎片拖一下「底图亮度」。
+  4. 切到「3D 视图」，拖拽旋转、滚轮缩放，再点「自动旋转」。
+  5. 切到「全息卡片」，点「超级蒂安希」；换特效，拖「主体深度」「描金边」，找一个角度让光带扫到主体。
+  6. 点「全屏」；再点「下载模型」，解压看 `card.glb` / `layers/` / `model.json`。
+
+## 3. 三步上手
+
+1. **打开**：访问在线地址；或本地运行（Node）：
+
+   ```sh
+   node tools/serve.mjs 8765     # 零依赖静态服务器，然后打开 http://localhost:8765
+   ```
+2. **给图**：点内置预设或上传图片（双卡两张、单卡一张）；全息卡片点预装模型，或上传背景 / 主体 / 文字（线描图可不传）。
+3. **调参与导出**：换效果、拖滑杆，参数一改就重画；满意后「下载 PNG」，全息卡片「下载模型」。命令行：`node pipeline/build.mjs <素材目录>` 产出 `models/<id>/`。
+
+## 4. 动手任务（建议按顺序）
+
+### a. 任务 A：环带与换图——弄清"分界线为什么长在环带上"
+
+- 步骤：双卡模式载入预设，「视角」选「跟随鼠标」，横向移动鼠标；再切到 3D 视图拖拽。
+- 观察点：
+  - 换图分界线与镭射环带是同一条线：环带扫到哪儿，图就在哪儿换；环带一侧是图片 A，另一侧是图片 B。
+  - 正视时环带在卡面中间，卡被切成 A / B 两半；往左偏约 17° 环带退到左下角，整张都是图片 A。
+  - 视角每转一点，环带就移动一点 —— 驱动它的是反射向量，不是时间。
+- 产出：三个视角的截图 + 一句话结论。
+
+### b. 任务 B：三种镭射——同一张图，三套节点图
+
+- 步骤：单卡模式载入预设，依次换彩虹镭射 / 密集镭射 / 玻璃碎片镭射；玻璃碎片再拖「底图亮度」和「发光强度」。
+- 观察点：
+  - 彩虹镭射是点阵彩虹环带 + 视角驱动的高光闪点，金色边框，合成器是星芒 → 辉光；
+  - 密集镭射是细密织纹，合成器是条纹；玻璃碎片是 4D 沃罗诺伊碎片，视角扫过时点亮并发出迷幻色彩；
+  - 玻璃碎片的底图在原工程里只有约 0.04 亮度，所以页面多给了「底图亮度」，拖到 0 就是原样。
+- 产出：三种效果的对比图。
+
+### c. 任务 C：做一张全息卡片——四张图 → 模型 → 特效
+
+- 步骤：准备同尺寸的背景、主体（带透明通道的抠图）、文字三张图 → 「全息卡片」里分别上传 → 换特效、拖「主体深度」→ 找一个角度让光带扫到主体 → 「下载模型」。
+- 观察点：
+  - 转动视角时主体相对背景平移、文字不动；主体在前、背景在后，方向相反；
+  - 线描图不是独立一层：光带扫到主体时轮廓才亮（描金边）；
+  - 四张图尺寸不一致、主体是假抠图时，构建直接报错，不会产出坏卡；
+  - 解压 ZIP：`card.glb` 是几何（卡体 + 两道环），`layers/` 是登记后的图层，`model.json` 是尺寸、图层名、视差参数 —— 没有任何「怎么闪」的信息。
+- 产出：一个模型目录 + 一张带特效的截图。
+
+## 5. 实现原理
+
+### 镭射卡 = 反射向量驱动的节点图
+
+- 视线：片元内 `reflect(-V, N)`（Blender 的 Reflection 纹理坐标），卡片空间 → Blender 世界 `(x, -z, y)`；正交相机时处处相同，取相机方向。
+- 映射：`euler_xyz(rot)·(v⊙scale) + loc`（Blender 的 XYZ 欧拉 = 先 X 后 Y 后 Z）。
+- 沃罗诺伊：3D / 4D F1，PCG 哈希 + int32 回绕语义；分形倍频程；Normalize 按节点开关。
+- 颜色渐变：LINEAR / B_SPLINE（Blender `colorband.cc` 的首尾补点）+ EEVEE 的 257 宽查找表。
+- 原理化 BSDF：均匀世界反射 × 菲涅耳 + 清漆 + 发光；玻璃碎片的粗糙金属用 EnvBRDF 近似。
+
+### 双卡换图 = 遮罩与色带共用一个相位
+
+原工程用反射向量映射出 A / B 遮罩，换图分界线与镭射环带是两套几何。网页让遮罩与色带共用同一个相位：相位低于环带起点 → 图片 A；环带内 → 从 A 过渡到 B；高于环带终点 → 图片 B。分界线与环带同源，环带扫到哪儿图就在哪儿换。
+
+### 合成器 = 眩光
+
+高光提取（半分辨率）→ Simple Star（递归滤波的冲激响应，两向之和）/ Streaks / Bloom（13 点下采样 + 帐篷上采样）→ `input + glare·tint`。视图变换：Standard（clamp）或 Blender 5.2 的 AgX（57³ 查找表 + 四面体插值）。
+
+### 全息卡片 = 一块平板 + 按视角的 UV 偏移
+
+- 景深不是几何做出来的：卡是一块平板，深度来自渲染时按视角对每层做 UV 偏移（2.5D 视差）。
+
+  ```
+  parallax(p, s, d) = (p - .5) * s + .5 + view.xy / max(abs(view.z), .35) * d * .14
+  su = parallax(uv, subjectScale, subjectDepth) * safeScale + safeOffset   // 主体、线描图共用
+  bu = parallax(uv, 1, backgroundDepth)                                    // 背景
+  col = mix(背景(bu), 主体(su).rgb, 主体(su).a * inside(su))              // 主体压在背景上
+  ```
+
+  文字用原始 uv，钉在卡面上不动；`inside(su)` 是主体采样坐标出界就裁掉；除以 `max(|view.z|, .35)` 是限制掠射角下的位移。
+- 几何定义在卡空间（x 向右、y 向上、z 朝观众，原点在正面中心，正面 z = 0）：`card`（圆角薄板，正面 / 侧边 / 背面三种角色）、`frame`（贴正面外沿的窄环）、`gold`（内缩的细环）；每个角色一个 primitive，平面法线，材质名 `web_<角色>`。GLB 由 `pipeline/core.mjs` 直接写二进制，不依赖 Blender。
+- 渲染端按「表面角色」和「图层名」绑定，所以模型与渲染器无关。
+
+### 特效 = 数据驱动的箔面场
+
+`js/modelfx.js` 把预置（箔面场 wave / ripple / noise / voronoi、色带、混合模式、扫光 / 描金边 / 闪星 / 箔闪点）编译成 GLSL，同样只按角色和图层名绑定。合成在显示空间做（箔面混合模式定义在显示值上），最后转回线性交给视图变换；特效强度为 0 时画面与无特效逐像素相同。
+
+描金边：`col += color · line · inside(su) · 主体.a · 扫光 · 强度`，`line = 1 − smoothstep(range, 线描图)` —— 光带随视角移动，扫到主体时轮廓才亮。
+
+### 与 Blender 的对应
+
+| Blender | 网页 |
+| --- | --- |
+| 纹理坐标 · Reflection | 片元内 `reflect(-V, N)`；正交相机取相机方向 |
+| 映射（POINT） | `euler_xyz(rot)·(v⊙scale) + loc` |
+| 矢量 → 浮点 / 颜色 → 浮点（隐式） | 三通道平均 / 亮度 |
+| 颜色渐变 LINEAR / B_SPLINE | `genRampLinear` / `genRampBSpline` + 257 宽查找表 |
+| 沃罗诺伊 3D / 4D F1（分形 + Normalize） | `voronoi_f1_3d` / `voronoi_f1_4d`（PCG3D / PCG4D 哈希） |
+| 迷幻纹理 → 色相 / 饱和度 / 明度 | `magic_texture`（层数 3）+ `hsv_saturation` |
+| 混合 MULTIPLY / MIX / SCREEN / ADD / 混合着色器 | 逐字对应 |
+| 数学 PINGPONG / MapRange / RGB to BW | `pingpong` / `map_range` / `LUMA` |
+| 原理化 BSDF | 均匀世界反射 × 菲涅耳 + 清漆 + 发光 |
+| 合成器 · 眩光 | Simple Star / Streaks / Bloom → `input + glare·tint` |
+| 视图变换 Standard / AgX | `clamp` / AgX 57³ 查找表（`js/agx_lut.js`） |
+
+验证（`docs/analysis/test_v0-4-0.log`）：节点图真值逐像素 mean|Δ| 每 255 —— 彩虹镭射 0.455 / 0.236、玻璃碎片 1.454 / 0.421（正面正交 / 原工程默认透视相机）；密集镭射的细纹理受 float32 插值噪声影响不可复现，只做上限守卫（整卡平均色差 2.9）。
+
+## 6. 设计工作流（3 步）
+
+1. **先把节点图抄出来并验真**：逐节点对照 Blender 着色器链路，参数与 GLSL 生成放进不依赖 DOM 的 `core.js`，再和 Blender 导出的真值、节点探针逐项比对。节点图对了，后面的合成器与交互才有意义。
+2. **一份渲染器，两个视图；模型与特效分开**：2D 预览和 3D 视图共用 `HoloRenderer`，区别只在传入的视点与投影矩阵。全息卡片把「模型」（几何、图层、视差参数）与「怎么闪」（特效预置）彻底分开，模型文件里没有特效信息。
+3. **交互与外观分层**：`app.js` 只管状态和事件；外观用奶油乳胶拟物主题，与渲染内容互不影响；窄屏布局只改 CSS。
+
+## 7. 常见问题
+
+| 问题 | 原因与处理 |
+| --- | --- |
+| 预览里角色被环带盖住 / 双卡被切成两半 | 正视时环带正好在卡面中间。默认视角已停在角色露出的角度；想看环带扫过整张卡，用「跟随鼠标」或 3D 视图。 |
+| 自动摆动时看不到双卡换图 | 自动摆动只在露脸角度附近小幅摆动；换图要用「跟随鼠标」或 3D 视图。 |
+| 镭射效果看起来和原工程不一样 | 页面是逐节点移植并与真值比对过的。密集镭射的细纹理在任何实现里都不可逐像素复现；玻璃碎片默认把底图提亮到 0.5（拖到 0 是原样）。 |
+| 玻璃碎片画面太暗 / 太亮 | 拖「底图亮度」；「发光强度」默认是原工程的值 10。 |
+| 上传的图片比例不对 | 「图片适配」选「居中裁切」保持比例；默认「铺满卡面」是原工程的做法。 |
+| 全息卡片构建失败 | 四张图尺寸必须一致（背景决定成品尺寸，不自动缩放）；主体必须是真带 alpha 的抠图；文字要能识别出读法（带 alpha / 黑底亮字 / 白底深字），否则在清单里指定；线描图必须是白底墨线。 |
+| 全息卡片里主体被裁掉 | 主体图按 `subjectScale × safeArea.scale` 缩放后摆在卡面上，四周要自带留白；拖「主体缩放」「主体位置」调整。 |
+| 描金边不亮 | 线描图是特效输入：只有光带扫到主体时才亮。转动视角找光带，或把「描金边」「扫光」调大。 |
+| 3D 视图里镭射卡不闪 | 3D 视图和 2D 预览是同一个渲染器，视角不同环带位置不同；换一下角度。 |
+| 3D 视图里全息卡片没有特效 | 从 2D 切到 3D 时特效参数没有带过去：换一次特效再换回来即可（已列入后续规划）。 |
+| 3D 视图黑屏 | 需要 WebGL2 与浮点渲染目标（`EXT_color_buffer_float`）。 |
+| 手机上在预览区滑动，页面不滚动 | 预览区把触摸留给了倾斜卡片；在预览以外的区域滑动来滚动页面，或点「全屏」。 |
+| 点全屏后地址栏还在 | iPhone Safari 这类浏览器对非视频元素没有全屏 API，此时是页面内铺满：预览占满可见区域，但地址栏不会隐藏。 |
+| 直接双击 `index.html` 打不开 | 页面用 ES 模块加载脚本，浏览器在 `file://` 下会拦截；用 `node tools/serve.mjs` 起服务访问。 |
+| 下载的模型怎么用 | `card.glb` 可在 Blender 或任何 glTF 查看器打开；`model.json` 给出图层名与视差参数，渲染端按表面角色（`web_front` 等）和图层名绑定。 |
+
+## 8. 技术附录
+
+### a. 实现形态
+
+- 纯前端静态站点，原生 JavaScript，无框架、无构建、无后端。
+- 状态：`app.js` 里的一个 `state` 对象；持久化只有主题（`localStorage` 的 `holocard-theme`）。
+- 渲染：WebGL2（`alpha` + `premultipliedAlpha` + `preserveDrawingBuffer`），浮点渲染目标 RGBA16F；2D 预览与 3D 视图共用 `HoloRenderer`。
+- 全息卡片流水线：`pipeline/core.mjs` 是纯函数，命令行（Node）和页面（浏览器）共用同一份。
+- 导出：全部在客户端 —— `canvas.toDataURL`；模型 ZIP 用 `CompressionStream` 压缩 PNG、ZIP 只存储不压缩。
+- 部署：GitHub Actions → GitHub Pages（子路径 `/HoloCard/`，站点约 38 MB）。
+
+| 依赖 | 版本 | 用途 |
+| --- | --- | --- |
+| three | r160 | 3D 相机（`js/vendor/three.module.js`） |
+| OrbitControls | r160 | 轨道相机 |
+| Geist Variable | — | 拉丁字体（`css/fonts/`，中文回退系统字体） |
+
+许可：`js/core.js`、`js/render.js`、`js/agx_lut.js` 派生自 Blender 5.2.3 源码与数据文件，按 GPL-2.0-or-later 授权；`js/vendor/`（three.js，MIT）、`css/fonts/`（Geist，OFL-1.1）、`css/style.css` 与页面结构（自 PerlerBeads 复制）保持各自原许可；`pipeline/`、`js/modelfx.js` 为本项目自写。`assets/models/mega-diancie/` 的图层来自 holo-card-studio（宝可梦角色的同人美术），公开分发前请自行确认权利。
+
+### b. 渲染管线
+
+```
+图片（内置预设或上传）                     四张图 + card.json（上传 / 预装模型 / 命令行）
+ └─ loadImage()        最长边缩到 4096      └─ buildModel()               pipeline/core.mjs
+    └─ setImage()      sRGB 纹理 + mipmap      ├─ prepareLayers()         统一尺寸、文字三种读法、线描图
+       └─ render(view)                          ├─ validateLayers()       尺寸 / 真透明 / 白底墨线
+          ├─ _scene()      节点图材质           ├─ buildShapes()          卡体 + 两道环（卡空间）
+          │   └─ 反射向量 → 映射 → 沃罗诺伊     ├─ encodeGlb()            纯代码写二进制
+          │      → 渐变 → 混合 → BSDF           └─ model.json             尺寸 / 图层名 / 视差参数
+          ├─ 眩光          高光提取 → Star / Streaks / Bloom
+          └─ _combine()    input + glare·tint → Standard / AgX → sRGB
+                                           └─ setModel()                解析 GLB、按角色建数组、按图层名传纹理
+                                              └─ render(view)
+                                                 ├─ _sceneModel()         视差 UV 偏移 + 特效（显示空间合成）
+                                                 ├─ Bloom                 特效的辉光
+                                                 └─ _combine()            Standard → sRGB
 ```
 
-需要支持 WebGL2 与浮点渲染目标（`EXT_color_buffer_float`）的浏览器。
+参数一改，2D 和 3D 都会用新的 `view` 重画；3D 保留当前的轨道视角。
 
-## 使用
+### c. 参数与 uniform
 
-1. **大类**（左栏顶部切换）：
-   - **双卡切换**：两张图（图片 A / 图片 B）随视角换图。
-   - **单卡镭射**：一张图 + 镭射效果，图本身不随视角变化。
-   - **全息卡片**：预装模型（示例水晶 / 超级蒂安希）或四张图（背景 / 主体 / 文字 / 线描图）→ 分层景深卡模型，可叠加特效（见下文「全息卡片」）。
-2. **图片来源**（两种）：
-   - 内置素材：点击缩略图一键载入（双卡：图片 A + 图片 B，B 取下一张，Claude → DeepSeek 与 .blend 的默认配对一致；单卡：只载入图片）。`assets/presets/`，8 张。
-   - 用户输入：为槽位上传本地图片；也可以在槽位里直接选择内置素材；双卡下图片 B 可清除（= 同图片 A）。
-3. **镭射效果**：
-   - **彩虹镭射**（`双面闪卡.blend`，双卡 / 单卡）：点阵彩虹环带 + 视角驱动的高光闪点，金色边框；合成器 Simple Star → Bloom。
-   - **密集镭射**（`密集镭射.blend`，双卡 / 单卡）：细密织纹镭射；合成器 Streaks。
-   - **玻璃碎片镭射**（`玻璃碎片镭射.blend`，单卡）：4D 沃罗诺伊玻璃碎片，视角扫过时点亮并发出迷幻色彩；合成器 Simple Star → Bloom。
-4. **参数**：背景（深灰 = Blender 世界灰 / 浅色 / 透明）、视角（自动摆动：在角色露出的角度小幅摆动 / 跟随鼠标：扫过整张卡，双卡换图 / 固定角度）、发光强度（默认取 .blend 原值：4.5 / 2.0 / 10）、辉光强度（合成器眩光 Strength 倍率）、底图亮度（仅玻璃碎片：.blend 原样的金属底色只有约 0.04，默认 0.5，拖到 0 即原样）、图片适配（铺满卡面 = .blend 原样 / 居中裁切）；高级：曝光 EV。
-5. 右侧实时预览；「下载 PNG」导出 1620×2880 成品。
-6. **3D 视图**：右上角切换「2D 预览 / 3D 视图」。3D 下**拖拽旋转 · 滚轮缩放 · 右键平移**；反射向量按 Blender 的 Reflection 纹理坐标逐像素计算，
-   所以拖拽视角会真实地扫过镭射环带、翻转 A/B 图、点亮高光闪点与玻璃碎片。可「重置视角 / 自动旋转」，「下载 PNG」截取当前视角。
-7. **主题**：右上角图标按钮切换浅色 / 深色，或按 **D** 键（焦点在输入控件上时不拦截）；选择记忆到 localStorage。
-8. **手机**：窄屏自动变单列，预览吸在顶部、控件在下面滚动；「全屏」把预览铺满屏幕；手指在预览上拖动让卡片倾斜，3D 下单指旋转、双指缩放。
+`state`（`js/app.js`）—— 镭射卡：
 
-URL 参数（分享 / 自动化）：`?mode=dual|single|model&preset=Claude&b=DeepSeek&effect=twin|dense|glass&background=dark|light|transparent&sway=auto|pointer|fixed&fit=stretch|cover&emission=4.5&glare=1&exposure=0&view=3d&auto=1`
-自动化机位：`&fix=1&yaw=0.1&pitch=0.04&dist=6&scale=436.36&w=1080&h=1920&ortho=1`（`ortho=1` = 正交相机反射；`truth=1` 只输出节点图颜色；`probe=2..7` 输出单个节点值；`mask=0|1|2` 遮罩模式：环带驱动 / Blender 原版反射遮罩 / 单卡；`base=0..2` 玻璃碎片底图亮度，0 = .blend 原样）
-全息卡片：`?mode=model&model=mega-diancie|model-sample&fx=classic-holo`（预装模型 + 特效）；调试输出 `&debug=1..7`（主体遮罩 / 文字遮罩 / 背景 / 线描墨线 / 主体采样坐标 / 描金边 / 扫光）
+| 参数 | 默认 | 范围 | 作用 | 落到哪里 |
+| --- | --- | --- | --- | --- |
+| `mode` | dual | dual / single / model | 大类 | 遮罩模式、面板切换 |
+| `effect` | twin | twin / dense / glass | 镭射效果 | 材质着色器、合成器链、视图变换 |
+| `background` | dark | dark / light / transparent | 背景 | 清屏色 |
+| `sway` | auto | auto / pointer / fixed | 视角 | 2D 预览的 yaw / pitch |
+| `fit` | stretch | stretch / cover | 图片适配 | `uUvA` / `uUvB` |
+| `emission` | 4.5 / 2.0 / 10 | 0 – 原值 × 2 | 发光强度 | `uEmission` |
+| `base` | 0.5（玻璃碎片） | 0 – 2 | 底图亮度 | `uBase` |
+| `glare` | 1 | 0 – 2 | 辉光强度 | 合成器 tint |
+| `exposure` | 0 | −2 – 2 EV | 曝光 | 视图变换 |
+| `viewMode` | 2d | 2d / 3d | 预览模式 | 切换取景 |
 
-## 全息卡片
+`state.model.params` —— 全息卡片：
 
-借鉴 holo-card-studio（HoloForge）「全息卡模型」的构建方案：**四张图 + 一份最小清单 → 模型目录**（`card.glb` + `layers/*.png` + `model.json`），
-再在页面上按「表面角色」和「图层名」绑定渲染并叠加特效。流水线这一段没有特效、演示页面、Blender 阶段 —— 特效只在渲染端。
+| 参数 | 默认 | 范围 | 作用 | 落到哪里 |
+| --- | --- | --- | --- | --- |
+| `effect` | classic-holo | none / classic-holo / pink-diamond / emerald-aurora / antique-gold / ice-crystal / nebula | 特效预置 | 编译两套着色器（正面 / 其余角色） |
+| `foil` | 0.65 | 0 – 1.2 | 特效强度 | `uFoil` |
+| `line` | 1.8 | 0 – 3 | 描金边 | `uLineGain` |
+| `sweep` | 1.2 | 0 – 3 | 扫光 | `uSweepGain` |
+| `spark` | 1 | 0 – 3 | 闪点 | `uSparkGain` |
+| `bloom` | 1 | 0 – 3 | 辉光 | Bloom tint |
+| `parallax.subjectDepth` | 0.5 | −1 – 1 | 主体深度 | `uParallax.y` |
+| `parallax.backgroundDepth` | −0.1 | −1 – 1 | 背景深度 | `uParallax.z` |
+| `parallax.subjectScale` | 1.25 | 1 – 2 | 主体缩放 | `uParallax.x` |
+| `safeArea.offset` | [−0.06, −0.085] | −0.4 – 0.4 | 主体位置 X / Y | `uSafe.yz` |
 
-```bash
-node pipeline/build.mjs assets/model-sample            # → models/model-sample/
-node pipeline/build.mjs <素材目录> --out <模型根目录>   # 默认产出到 ./models/<id>/
-node tools/build-prebuilt.mjs                           # 重新生成页面用的预装模型 assets/models/
-```
+URL 参数：`mode`、`preset`、`b`、`effect`、`background`、`sway`、`fit`、`emission`、`glare`、`exposure`、`view`、`auto`；全息卡片 `model`、`fx`；自动化机位 `fix`、`yaw`、`pitch`、`dist`、`scale`、`w`、`h`、`ortho`、`truth`、`probe`、`mask`、`base`、`debug`。
 
-素材目录里放 `card.json` 和输入图（`source/` 子目录或素材目录本身）：
+着色器 uniform：
 
-```json
-{
-  "id": "my-card",
-  "source": {
-    "background": "背景.png",
-    "subject": "主体.png",
-    "text": { "file": "文字.png", "convert": "luminanceAlpha" },
-    "lineart": { "from": "subject", "mode": "edges" }
-  }
-}
-```
+| 着色器 | uniform |
+| --- | --- |
+| 镭射材质 | `uViewProj` `uEye` `uOrtho` `uViewDir` `uTexA` `uTexB` `uUvA` `uUvB` `uEmission` `uBase` `uWorld` `uPixel` `uTruth` `uMaskMode` |
+| 全息卡片 · 正面 | `uViewProj` `uEye` `uOrtho` `uViewDir` `uParallax` `uSafe` `uTime` `uFoil` `uLineGain` `uSweepGain` `uSparkGain` `uDebug` `tBackground` `tSubject` `tText` `tLine` |
+| 全息卡片 · 其余角色 | 同上（无采样器）+ `uRole` |
+| 后处理 | `uInput` `uGlare` `uAgxLut` `uTint` `uInSize` `uFinal` `uView` `uExposure` |
 
-- **产物三件**：`card.glb`（几何）、`layers/{subject,background,text,lineart}.png`（登记后的图层）、`model.json`（尺寸、图层名、视差参数）。
-  模型里不含任何「怎么闪」的信息；渲染端按**表面角色**（`web_front` / `web_edge` / `web_back` / `web_gold`）和**图层名**绑定，与渲染器无关。
-- **景深不是几何做出来的**：卡是一块平板，深度来自渲染时按视角对每层做 UV 偏移（2.5D 视差）
-  `parallax(p, s, d) = (p - .5) * s + .5 + view.xy / max(abs(view.z), .35) * d * .14`；
-  主体 / 线描图共用 `su = parallax(uv, subjectScale, subjectDepth) * safeScale + safeOffset`，背景 `bu = parallax(uv, 1, backgroundDepth)`，
-  `col = mix(背景(bu), 主体(su).rgb, 主体(su).a * inside(su))`；文字用原始 uv，钉在卡面上不动。
-  默认值：`parallax {1.25, 0.5, -0.1}`（主体深度按用户要求由参考仓库的 0.4 改为 0.5）、`safeArea {1.12, [-0.06, -0.085]}`，可用清单里的 `parallax` / `safeArea` 覆盖。
-  坐标约定：GLB 的 TEXCOORD_0 是 glTF 的「v=0 在顶边」；视差与特效在「y 向上」的卡面 uv 里计算（与卡空间、视线一致），采样纹理时再翻回去。
-- **几何（卡空间：x 向右、y 向上、z 朝观众，原点在正面中心，正面 z=0，背面 z=-thickness）**：默认 6.3 × 9.45 × 0.045、圆角 0.2。
-  三个节点：`card`（圆角矩形薄板，正面 / 侧边 / 背面三种角色）、`frame`（贴正面外沿的窄环，带宽 0.06、抬高 0.025，角色同侧边）、`gold`（外框内缩 0.17 的细环，带宽 0.018、抬高 0.026，角色 gold）。
-  每个角色一个 primitive，平面法线，材质名 `web_<角色>`，UV 是整卡的平面投影（v=0 在图的顶边）。GLB 由 `pipeline/core.mjs` 直接写二进制，不依赖 Blender。
-- **图层契约**：背景决定成品尺寸，四张图尺寸必须一致（**不一致就报错，不自动缩放**）。主体必须是真带 alpha 的抠图（画出来的棋盘格不算）。
-  文字三种读法：alpha；黑底亮字（亮度转不透明度，保留原色）；白底深字（反相亮度转不透明度）。线描图是白底墨线（暗底亮线会反相），
-  也可以从主体的 alpha 轮廓加内部边缘推导（清单里写 `{"from":"subject","mode":"edges"}` 或省略）。线描图不是直接盖在卡面上的一层：它用主体的 su 采样，并被主体 alpha 遮住。
-- **校验**拦住：尺寸不一致、主体没有真透明像素、线描图不是白底墨线、图太小（短边 < 256）。构建失败时退出码为 1，不产出目录（先写暂存目录，成功后才换名）。
-- 页面「全息卡片」页签用同一份 `pipeline/core.mjs` 在浏览器里构建并渲染（2D / 3D），「下载模型」得到同样内容的 ZIP。示例素材由 `node tools/make-model-sample.mjs` 生成（合成图形）。
+固定常量：
 
-### 预装模型
+| 常量 | 值 | 位置 |
+| --- | --- | --- |
+| `MAX_SAMPLE_SIDE` | 4096 | `app.js`，贴图最长边上限 |
+| `MAX_DPR` | 2 | `app.js` / `view3d.js` |
+| `EXPORT` | 1620 × 2880 | `app.js`，下载 PNG 的画幅 |
+| `VIEW_HOME` / `VIEW_SWAY` | yaw −0.30 / pitch 0.03；±0.10 / ±0.06 | `app.js`，露脸角度与摆幅 |
+| 效果发光 / 视图变换 | 4.5 Standard；2.0 AgX；10 AgX | `core.js` |
+| `MIN_SIZE` | 256 | `pipeline/core.mjs`，图层短边下限 |
+| 卡几何 | 6.3 × 9.45 × 0.045，圆角 0.2 | `pipeline/core.mjs` |
+| 外圈压边 / 金线 | 带宽 0.06 抬高 0.025；外框内缩 0.17 带宽 0.018 抬高 0.026 | `pipeline/core.mjs` |
+| 视差 / 安全区默认值 | {1.25, 0.5, −0.1}；{1.12, [−0.06, −0.085]} | `pipeline/core.mjs` |
 
-`assets/models/` 下有两个预装模型，页面上点一下即可载入（直接读 `model.json` + `card.glb` + 图层，不重新构建）：
-「示例水晶」（由 `assets/model-sample/` 的合成图形构建，可再生）与「超级蒂安希」（由 `../holo-card-studio/assets/mega-diancie` 构建，1248×1744）。
-「下载模型」得到的 ZIP 与仓库里的文件逐字节一致；拖过滑杆后，`model.json` 里的视差 / 安全区随当前参数一起带走。开始上传自己的图时，预装模型自动卸掉。
+导出规格：
 
-### 特效与滑杆
+| 格式 | 尺寸 | 备注 |
+| --- | --- | --- |
+| PNG（2D） | 1620 × 2880 | 文件名带预设名、效果、背景 |
+| PNG（3D） | 画布尺寸 × 设备像素比（上限 2） | 当前视角 |
+| 模型 ZIP | — | `card.glb` + `layers/{subject,background,text,lineart}.png` + `model.json` |
 
-`js/modelfx.js`：数据驱动的箔面场（wave / ripple / noise / voronoi）、色带、混合（overlay / softLight / screen）、闪光（扫光、描金边、闪星、箔闪点），编译成 GLSL；
-特效同样只按「表面角色」和「图层名」绑定。七个预置：无特效、经典镭射、粉钻、翡翠极光、古金（参数取自参考仓库的 `effect.json`），以及自写的冰晶、星云。
+### d. 素材规范与适配方法
 
-- **描金边**：线描图不是直接盖在卡面上的一层 —— 它用主体的 su 采样、被主体 alpha 遮住，只作为特效输入。
-  光带（扫光）随视角在卡面上移动，扫到主体时轮廓才亮：`col += color * line * inside(su) * 主体.a * 扫光 * 强度`，`line = 1 - smoothstep(range, 线描图)`。
-  预置里的描金边增益比参考仓库调高（参考值 0.12–0.22 只是很淡的一层亮色），古金原本没有描金边，这里补了一道。
-- 特效强度为 0 时画面与无特效逐像素相同；辉光走合成器 Bloom。
-- 滑杆：特效强度 / 描金边（默认 1.8）/ 扫光（默认 1.2）/ 闪点 / 辉光；主体深度（默认 0.5）/ 背景深度 / 主体缩放 / 主体位置 X·Y。「重置参数」回到默认值。
-- 3D：图层带 mipmap 与各向异性过滤（旋转时不闪）；自动旋转按真实时间走（帧率波动时转速不变）。
+| 项目 | 规范 |
+| --- | --- |
+| 格式 | 浏览器能解码的图片：JPG、PNG、WebP 等 |
+| 尺寸 | 最长边超过 4096 像素会先缩小 |
+| 双卡 | 图片 A / B 两张；B 可清除（= 同 A） |
+| 全息卡片 · 背景 | 不透明；决定成品尺寸，四张图必须同尺寸（不一致就报错，不自动缩放） |
+| 全息卡片 · 主体 | 真带 alpha 的抠图（画出来的棋盘格不算）；四周自带留白 |
+| 全息卡片 · 文字 | 三种读法：带 alpha；黑底亮字；白底深字（自动识别，识别不出来时在清单里指定 `convert`） |
+| 全息卡片 · 线描图 | 白底墨线（暗底亮线会反相）；可不传，由主体的轮廓 + 内部边缘推导 |
+| 颜色 | 按 sRGB 读入；全息卡片在显示空间合成，最后转回线性 |
+| 导出 | PNG 为成品；模型 ZIP 保留几何、图层与视差参数 |
 
-## 移植对照（Blender → 网页）
+新增一个内置预设：把图片放进 `assets/presets/`，在 `js/app.js` 的 `PRESETS` 里加一条 `{ id, name, file }`。
 
-| Blender | 位置 | 网页（`js/core.js` 生成 GLSL） |
-|---|---|---|
-| 纹理坐标 · Reflection | 材质 | 片元内 `reflect(-V, N)`，卡片空间 → Blender 世界 `(x, -z, y)`；正交相机取相机方向（处处相同） |
-| 映射（POINT） | 材质 | `mapping_point` = `euler_xyz(rot)·(v⊙scale) + loc`（Blender 的 XYZ 欧拉 = 先 X 后 Y 后 Z） |
-| 矢量 → 浮点 / 颜色 → 浮点（隐式） | 材质 | 三通道平均 / 亮度（Rec.709） |
-| 颜色渐变 LINEAR / B_SPLINE | 材质 | `genRampLinear` / `genRampBSpline`（`colorband.cc` 的首尾补点规则）+ EEVEE 的 257 宽查找表线性插值 |
-| 沃罗诺伊 3D F1（分形 + Normalize） | 材质 | `voronoi_f1_3d`（PCG3D 哈希，int32 回绕语义）+ `fractal_voronoi_f1_3d`；随机度 0 用 `lattice_distance`（截断取整，≥2²⁴ 视为整数） |
-| 沃罗诺伊 4D F1 | 玻璃碎片 | `voronoi_f1_4d`（PCG4D）+ `fractal_voronoi_color_4d`（Color 输出，81 邻域） |
-| 迷幻纹理 → 色相/饱和度/明度 | 玻璃碎片 | `magic_texture`（Blender `svm_magic`，层数 3）+ `hsv_saturation`（饱和度 ×2） |
-| 混合 MULTIPLY / MIX / SCREEN / ADD / 混合着色器 | 材质 | 逐字对应（SCREEN 0.5 = `mix(F, 1-(1-F)(1-I), 0.5)`；混合着色器 = `mix(BSDF, Emission, f)`） |
-| 数学 PINGPONG / MapRange / RGB to BW | 材质 | `pingpong` / `map_range` / `LUMA` |
-| 原理化 BSDF | 材质 | 均匀世界反射 × 菲涅耳 + 清漆层 + 发光（玻璃碎片的粗糙金属用 EnvBRDF 近似）；.blend 的点光在卡片背后，正面无贡献 |
-| 合成器 · 眩光 | 合成器 | 高光提取（半分辨率）→ Simple Star（递归滤波的冲激响应 FIR，两向之和）/ Streaks / Bloom（13 点下采样 + 帐篷上采样）→ `input + glare·tint` |
-| 视图变换 Standard / AgX | 场景 | `clamp` / Blender 5.2 的 AgX Base Rec.1886（57³ 查找表 + 四面体插值，`js/agx_lut.js`） |
+新增一个特效预置：在 `js/modelfx.js` 的 `EFFECTS` 里加一条（箔面场、色带、混合、不透明度、闪光列表、卡边颜色、辉光）。
 
-**双卡换图（v0.1.0 起）**：.blend 原版用反射向量映射出 A/B 遮罩，换图分界线与镭射环带是两套几何。网页改为**遮罩与镭射色带共用同一个相位**：
-相位低于环带起点 → 图片 A；环带内 → 从 A 过渡到 B；高于环带终点 → 图片 B。分界线与环带同源，环带扫到哪儿图就在哪儿换。
-（真值对照与 `mask=1` 仍走 .blend 原版反射遮罩。）
+新增一个预装模型：素材目录里放 `card.json` 和输入图，运行 `node pipeline/build.mjs <素材目录> --out assets/models`，再在 `assets/models/index.json` 里加一条。
 
-## 验证（`docs/analysis/test_v0-4-0.log`，259 项全过）
+## 9. 后续规划
 
-- `node test/validate.mjs`（40 项，纯 Node）：节点图参数逐项能在 `dump_*.txt` 里找到、Simple Star 冲激响应、AgX 查找表、GLSL 生成。
-- `node test/pipeline.test.mjs`（73 项，纯 Node）：清单、图层登记（文字三种读法 / 线描图三种输入 / 从主体推导）、校验报错、几何与 GLB 结构、视差公式、一条命令（好输入产出模型目录，坏输入退出码 1 且不产出）、预装模型（两个模型的 `model.json` / `card.glb` / 图层校验；示例水晶与重新构建逐像素一致）、PNG / ZIP。
-  旁边有 `../holo-card-studio` 时（只读）再与它的 `assets/mega-diancie` → `models/mega-diancie` 对照 6 项：主体 / 背景 / 文字图层逐像素一致，线描图 mean 0.42 / max 10，`card.glb` 的节点、角色、位置、法线、索引逐值一致（只有金线环的 UV 不同：参考按环自身外框投影，这里按整卡投影），`model.json` 的几何 / 角色 / 尺寸 / 视差 / 安全区一致；没有该目录则跳过这 6 项。
-- `node test/with-browser.mjs test/smoke.mjs test/capture_truth.mjs test/capture_probes.mjs test/capture_bandflip.mjs test/ui_upload.mjs test/capture_site.mjs test/model_render.mjs test/preview_angle.mjs test/mobile.mjs`（146 项，无头 Chrome；启动时先确认是真实 GPU，掉到软件渲染就直接报错）：
-  - `preview_angle.mjs`（7 项）：自动摆动的 yaw 始终在露脸区间；固定角度停在 yaw −0.30；摆动两端中央被环带烧白的比例 ≈ 0（正视时 34–39%），双卡两端都显示图片 A；跟随鼠标仍能换到图片 B。
-  - `mobile.mjs`（12 项，390×844 触屏模拟）：无横向溢出、单列、预览吸顶、滚到底最后一个按钮可见、触摸拖动倾斜、全屏预览与退出、全息卡片预装模型可载入、3D 单指旋转。
-  - `model_render.mjs`（44 项，全息卡片的渲染验证）：预装模型载入与下载（ZIP 与仓库文件逐字节一致）；6 个视角下，主体遮罩 / 文字遮罩 / 背景 / 线描图逐像素等于「按契约在 JS 里重算的期望值」（max|Δ| ≤ 0.0067）；
-    主体重心位移与视差公式最大偏差 0.00002 uv，背景特征位移最大偏差 0.00015 uv，两者方向相反；文字重心在各视角下不动；卡面边缘一圈没有主体像素、没有像素被裁掉；
-    七个预置都能编译渲染；特效强度 0 与无特效逐像素一致；描金边逐像素等于「线描墨线 × 主体 alpha × 扫光」，光带扫到主体时轮廓发亮（848 个亮像素）、带外为 0，主体之外不漏；
-    滑杆改主体深度 / 背景深度 / 主体缩放后的位移与面积符合公式；超级蒂安希按它自己的视差参数平移；3D 下的双卡直接切到全息卡片时 3D 画布收起、不留残影；自动旋转按真实时间走；
-    尺寸不一致 / 主体是假抠图时页面报错且不产出模型。
+以下是建议清单，不是承诺：
 
-| 对照（mean\|Δ\|/255） | 彩虹镭射 | 密集镭射 | 玻璃碎片镭射 |
-|---|---|---|---|
-| 节点图真值 · 正面正交 | 0.455 | 4.313（细纹理不可复现，见下） | 1.454 |
-| 节点图真值 · .blend 默认透视相机 | 0.236 | 0.209 | 0.421 |
-| 完整管线 · 正面正交 | 1.215 | 5.693 | 4.474 |
-| 完整管线 · .blend 默认透视相机 | 0.909 | 0.509 | 1.151 |
-| 节点级探针（max\|Δ\|） | ≤ 0.005 | 遮罩 0；前三倍频程 ≤ 0.003；总距离 ≤ 0.062 | ≤ 0.007 |
-
-  密集镭射的分形沃罗诺伊第 3、4 倍频程坐标达 10⁶~4×10⁷，float32 的插值/舍入误差被放大后，细纹理的逐像素实现不可复现（任何实现都只能统计一致）；
-  因此该机位只做上限守卫，环带位置与整体颜色（整卡平均色差 2.9/255）一致。
-- `capture_bandflip.mjs`：双卡 15 个视角 × 69 万像素，过渡像素的相位全部落在环带区间内（违规 0）；环带重心随 yaw 从 x=88px 扫到 469px，A 占比 0% → 94%。
-  单卡：遮罩 B 恒为 0，镭射为 0 的像素在两个视角下颜色一致。
-
-| 全息卡片（`model_render.mjs`，画布 uv 位移，v 向下） | yaw −0.5 | yaw +0.5 | pitch +0.25 | yaw 0.35 / pitch −0.2 |
-|---|---|---|---|---|
-| 主体重心位移（实测 / 公式） | +0.0306 / +0.0306 | −0.0306 / −0.0306 | +0.0143 / +0.0143 | −0.0205, −0.0121 / −0.0204, −0.0121 |
-| 背景特征位移（实测 / 公式） | −0.0077 / −0.0076 | +0.0077 / +0.0076 | −0.0035 / −0.0036 | +0.0050, +0.0031 / +0.0051, +0.0030 |
-
-## 目录
-
-```text
-index.html            页面（结构与 PerlerBeads 一致：大类切换 / ① 图片来源 / ② 参数 / 预览 / 页脚）
-css/style.css         奶油乳胶拟物主题（自 PerlerBeads 复制）+ HoloCard 扩展（素材角标 A/B、槽位选择、大类切换）
-js/core.js            节点图参数 + GLSL 生成（材质 / 眩光 / 视图变换），纯函数
-js/render.js          WebGL2 渲染器：材质 → 眩光 → 视图变换；2D / 3D 共用；全息卡片（角色 / 图层绑定 + 2.5D 视差 + 特效）
-js/modelfx.js         全息卡片的特效预置与 GLSL 生成（箔面场 / 色带 / 混合 / 扫光 / 描金边 / 闪星 / 箔闪点）
-js/view3d.js          3D 自由视角（Three.js 相机 + OrbitControls）
-js/app.js             页面交互（大类、双卡 / 单卡 / 全息卡片工作区、参数、导出）
-js/agx_lut.js         Blender 5.2 AgX 查找表（由 docs/analysis/export_agx.py 导出）
-js/vendor/            three.js r160（自 PerlerBeads 复制）
-pipeline/core.mjs     全息卡片流水线（纯函数，Node 与浏览器共用）：清单、图层登记、校验、几何、GLB 读写、视差、打包
-pipeline/png.mjs      零依赖 PNG 读写（Node）；pipeline/build.mjs 一条命令；pipeline/sample.mjs 示例图层
-assets/presets/       内置素材（8 张）；assets/model-sample/ 全息卡片示例素材（card.json + 三张图，可再生）
-assets/models/        预装模型（示例水晶 / 超级蒂安希）：card.glb + layers/*.png + model.json + index.json
-tools/serve.mjs       零依赖静态服务器；tools/pngcrop.mjs 分析用 PNG 裁剪；tools/make-model-sample.mjs 重新生成示例素材；tools/build-prebuilt.mjs 重新生成预装模型
-test/                 validate / pipeline.test / smoke / capture_truth / capture_probes / capture_bandflip / ui_upload / capture_site / model_render + with-browser
-docs/analysis/        .blend 解析与真值脚本、dump、Blender 真值/参考渲染、网页对照图（shots/）、测试日志
-docs/archive/         变更文档（version/）与开发者日志（CHANGELOG.md）
-docs/deploy/          工具导航页（escapeey.cn 根页）的源码副本
-.github/workflows/    pages.yml：push main → GitHub Pages
-双面闪卡.blend / 密集镭射.blend / 玻璃碎片镭射.blend / textures/   原始 Blender 工程与贴图
-```
-
-## 部署
-
-push `main` → GitHub Actions（`.github/workflows/pages.yml`）→ GitHub Pages，地址 **https://escapeey.cn/HoloCard/**（与 HoloSticker 同一套：自定义域名下的项目子路径）。
-
-- 首次：仓库 Settings → Pages → Source 选 **GitHub Actions**。
-- 站点是纯静态、零依赖，页面全部用相对路径；工作流只把 `index.html` / `css` / `js` / `assets` / `pipeline/core.mjs` 放进 `_site`（不带 `.blend`、`docs`、测试），约 38 MB（内置素材 27 MB、预装模型 7 MB）。
-- 工具导航页（https://escapeey.cn/ ）的源码副本在 `docs/deploy/site-root-index.html`，已加上「镭射卡生成器」入口；改完后需要把导航页发布出去。
-
-## 回溯纪律
-
-每次改动可回溯：**版本号 + git commit + 开发者日志 + 变更文档**。
-
-- 版本号 `vX.Y.Z`：大版本（产品方向级改动）/ 中版本（新功能或内容集变化）/ bugfix（修正）。
-- 变更文档：`docs/archive/version/vX-Y-Z.md`，含六个回溯点（改动原因 / 改动方案 / 最终改动方案 / 改动结果 / 遗留事项 / 风险点）。
-- 开发者日志：`docs/archive/CHANGELOG.md`，按版本记录时间点、回溯点文件路径、git commit 位置。
-- git：每个版本三个提交 —— H1 代码（`feat: vX.Y.Z …`）、H2 文档（`docs: vX.Y.Z 变更文档 + 开发者日志`）、H3 回填 H2 哈希（`chore: …`）。
-
-## 许可
-
-- `js/core.js`、`js/render.js`、`js/agx_lut.js` 派生自 Blender 5.2.3（e13b728c6880）源码与数据文件，按 **GPL-2.0-or-later** 授权（Voronoi 部分 MIT AND GPL-2.0-or-later）。
-- `pipeline/`、`js/modelfx.js`（全息卡片流水线与特效）与 `assets/model-sample/`（合成图形示例）为本项目自写；方案借鉴自 holo-card-studio 的「全息卡模型」与 `effect.json` 特效包（只读参考，未拷贝其代码）。
-- `assets/models/mega-diancie/` 的图层来自 holo-card-studio 的 `assets/mega-diancie`（宝可梦角色的同人美术），按用户要求作为预装模型入库；公开分发前请自行确认权利，不需要时删掉该目录即可（`assets/models/index.json` 里同步去掉）。
-- `js/vendor/`（three.js r160，MIT）、`css/fonts/`（Geist，OFL-1.1）、`css/style.css` 与页面结构（自 PerlerBeads 复制）保持各自原许可。
-- 项目整体对外许可由项目所有者决定；若要闭源分发，需要先替换上述派生文件（例如改用自写的 AgX 近似、去掉 Blender 派生的着色器代码）。
+- **主页返回按钮**：顶栏左上角加一个按钮，跳回工具导航页。
+- **3D 视图下的特效同步**：从 2D 切到 3D 时全息卡片的特效没有带过去，要换一次特效才恢复。
+- **手机上的全息卡片**：大图层 + mipmap 对低端机偏重，需要实测并考虑降分辨率。
+- **页面端构建放进 Web Worker**：大图构建目前会阻塞界面零点几秒。
+- **模型 3D 抗锯齿**：模型在 3D 视图里边缘有锯齿。
+- **预设的描金边微调**：按卡面颜色给每个特效配更合适的描金边颜色与强度。
