@@ -277,7 +277,7 @@ URL 参数：`mode`、`preset`、`b`、`effect`、`background`、`sway`、`fit`�
 | `MAX_SAMPLE_SIDE` | 4096 | `app.js`，贴图最长边上限 |
 | `MAX_DPR` | 2 | `app.js` / `view3d.js` |
 | `EXPORT` | 1620 × 2880 | `app.js`，下载 PNG 的画幅 |
-| `VIEW_HOME` / `VIEW_SWAY` | yaw 0 / pitch 0；±0.10 / ±0.06 | `app.js`，默认正视与自动摆动幅度 |
+| `VIEW_HOME` / `VIEW_SWAY` | yaw 0 / pitch 0；±0.25 / ±0.10 | `app.js`，默认正视与自动摆动幅度 |
 | 效果发光 / 视图变换 | 4.5 Standard；2.0 AgX；10 AgX | `core.js` |
 | `MIN_SIZE` | 256 | `pipeline/core.mjs`，图层短边下限 |
 | 卡几何 | 6.3 × 9.45 × 0.045，圆角 0.2 | `pipeline/core.mjs` |
