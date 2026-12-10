@@ -186,7 +186,7 @@ docs/deploy/          工具导航页（escapeey.cn 根页）的源码副本
 push `main` → GitHub Actions（`.github/workflows/pages.yml`）→ GitHub Pages，地址 **https://escapeey.cn/HoloCard/**（与 HoloSticker 同一套：自定义域名下的项目子路径）。
 
 - 首次：仓库 Settings → Pages → Source 选 **GitHub Actions**。
-- 站点是纯静态、零依赖，页面全部用相对路径；工作流只把 `index.html` / `css` / `js` / `assets` / `pipeline/core.mjs` 放进 `_site`（不带 `.blend`、`docs`、测试）。
+- 站点是纯静态、零依赖，页面全部用相对路径；工作流只把 `index.html` / `css` / `js` / `assets` / `pipeline/core.mjs` 放进 `_site`（不带 `.blend`、`docs`、测试），约 38 MB（内置素材 27 MB、预装模型 7 MB）。
 - 工具导航页（https://escapeey.cn/ ）的源码副本在 `docs/deploy/site-root-index.html`，已加上「镭射卡生成器」入口；改完后需要把导航页发布出去。
 
 ## 回溯纪律
