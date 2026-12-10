@@ -5,6 +5,36 @@
 
 ---
 
+## v0.7.1 — 双卡 / 单卡选的镭射效果不再影响全息卡片的显示
+
+- **时间点**：2026-12-10 10:54 (+0800)
+- **变更文档（回溯点）**：[`docs/archive/version/v0-7-1.md`](version/v0-7-1.md)
+  - 含：改动原因 / 改动方案 / 最终改动方案 / 改动结果 / 遗留事项 / 风险点
+- **改动摘要**：用户反馈双卡 / 单卡用的特效会影响全息卡片的显示。根因：最终合成那一步按「镭射效果」选视图变换（彩虹镭射 Standard、密集 / 玻璃碎片 AgX），
+  全息卡片也走同一个函数。现在全息卡片固定走 Standard，与镭射大类里选了什么无关。版本 → v0.7.1（bugfix）。全量 287 项全过。
+
+### 回溯点文件路径
+
+| 类别 | 路径 |
+|---|---|
+| 渲染 | `js/render.js` |
+| 页面 | `index.html`、`js/app.js`（版本号） |
+| 测试 | `test/model_render.mjs`、`docs/analysis/test_v0-7-1.log` |
+| 说明 | `README.md`、`docs/archive/version/v0-7-1.md`、`docs/archive/CHANGELOG.md` |
+
+### git commit 信息（本版本 commit 位置总结）
+
+| 序 | 类型 | 短哈希 | 完整哈希 | 说明 |
+|---|---|---|---|---|
+| H1 | code | `af1ab5d` | `af1ab5dde759e734b0a49c48506135204a53932d` | fix: v0.7.1 双卡 / 单卡选的镭射效果不再影响全息卡片的显示 |
+| H2 | docs | （H3 回填） | （H3 回填） | docs: v0.7.1 变更文档 + 开发者日志（六回溯点齐全） |
+
+> 验证结论：`node test/validate.mjs` → ALL PASS（40 项）；`node test/pipeline.test.mjs` → ALL PASS（73 项）；`node test/gif.test.mjs` → ALL PASS（8 项）；
+> `node test/with-browser.mjs test/smoke.mjs test/capture_truth.mjs test/capture_probes.mjs test/capture_bandflip.mjs test/ui_upload.mjs test/capture_site.mjs test/model_render.mjs test/preview_angle.mjs test/mobile.mjs test/gif_export.mjs` → 全部 ALL PASS（166 项，真实 GPU）。
+> 完整日志见 `docs/analysis/test_v0-7-1.log`。
+
+---
+
 ## v0.7.0 — 「导出 GIF」移到「下载 PNG」旁边，弹窗实时预览
 
 - **时间点**：2026-12-10 10:38 (+0800)
