@@ -44,7 +44,7 @@
 - 镭射卡：图片 → `loadImage()`（最长边缩到 4096）→ `HoloRenderer.setImage()` → 每帧 `render(view)`（节点图 → 眩光 → 视图变换）→ 画布 → 下载 PNG。
 - 全息卡片：四张图 + 清单 → `buildModel()` → `card.glb` + `layers/*.png` + `model.json` → `setModel()`（解析 GLB、按角色建顶点数组、按图层名上传纹理）→ 每帧按视角对每层做 UV 偏移。
 
-测试：`node test/validate.mjs`、`node test/pipeline.test.mjs`、`node test/gif.test.mjs` 纯 Node；`node test/with-browser.mjs <测试…>` 起静态服务（8767 端口）+ 无头 Chrome 跑 `smoke` / `capture_truth` / `capture_probes` / `capture_bandflip` / `ui_upload` / `capture_site` / `model_render` / `preview_angle` / `mobile` / `gif_export`，共 289 项。逐像素对照只在真实 GPU 上有意义，runner 启动时会先确认。
+测试：`node test/validate.mjs`、`node test/pipeline.test.mjs`、`node test/gif.test.mjs` 纯 Node；`node test/with-browser.mjs <测试…>` 起静态服务（8767 端口）+ 无头 Chrome 跑 `smoke` / `capture_truth` / `capture_probes` / `capture_bandflip` / `ui_upload` / `capture_site` / `model_render` / `preview_angle` / `mobile` / `gif_export`，共 290 项。逐像素对照只在真实 GPU 上有意义，runner 启动时会先确认。
 
 部署：push `main` → GitHub Actions（`.github/workflows/pages.yml`）→ GitHub Pages（子路径 `/HoloCard/`）。
 
@@ -185,6 +185,7 @@
 | 下载的模型怎么用 | `card.glb` 可在 Blender 或任何 glTF 查看器打开；`model.json` 给出图层名与视差参数，渲染端按表面角色（`web_front` 等）和图层名绑定。 |
 | GIF 导出慢、文件大 | 帧数 = 帧率 × 时长，每帧都要单独量化成 256 色。720×1280、20 fps、4 秒是 80 帧，约十几秒、十几 MB；先用小尺寸试。 |
 | GIF 背景选透明后边缘有锯齿 | GIF 只有 1 位透明，没有半透明；卡边和抗锯齿边缘会被硬切。 |
+| 素材缩略图把头裁掉了 | 缩略图默认顶部对齐，保留主体头部；主体偏下的素材在 `js/app.js` 的 `PRESETS` 里加 `thumbPos`（如 `"50% 65%"`，哈基米就是这样设的）。 |
 
 ## 8. 技术附录
 
