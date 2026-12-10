@@ -351,6 +351,7 @@ select:focus-visible { outline: none; box-shadow: var(--neu-pressed-sm), 0 0 0 3
 /* 预览画布：暖棋盘格 + 凹陷well */
 .canvas-wrap {
   position: relative; flex: 1; min-height: 320px;
+  user-select: none; touch-action: none; /* 拖动预览区是「让卡片跟着指针走」，不选中文字、不滚动页面 */
   background-color: var(--background);
   background-image: var(--checker);
   background-size: 24px 24px;

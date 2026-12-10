@@ -32,7 +32,7 @@ const layout = () => c.eval(`(() => {
   return JSON.stringify({
     vw: innerWidth, vh: innerHeight, scrollW: document.documentElement.scrollWidth, scrollY: Math.round(scrollY),
     out: r(document.getElementById('output')), wrap: r(document.getElementById('canvasWrap')), controls: r(document.querySelector('.controls')),
-    mode: HoloApp.state.mode, yaw: HoloApp.state.yaw, inside: HoloApp.state.pointerInside, tYaw: HoloApp.state.tYaw,
+    mode: HoloApp.state.mode, yaw: HoloApp.state.yaw, dragging: HoloApp.state.dragging,
     fs: document.getElementById('output').classList.contains('is-fullscreen'), exitShown: !document.getElementById('exitFullscreenBtn').hidden,
     canvas: [HoloApp.renderer.canvas.width, HoloApp.renderer.canvas.height],
   });
@@ -60,13 +60,13 @@ const y = Math.round(s.wrap.top + s.wrap.h / 2);
 await touch("touchStart", 80, y);
 await touch("touchMove", 200, y);
 await touch("touchMove", 330, y);
-await sleep(150);
+await sleep(1000);
 let t = JSON.parse(await layout());
-check("触摸拖动让卡片倾斜（指针事件生效）", t.inside && t.tYaw > 0.3, `tYaw ${t.tYaw.toFixed(2)}`);
+check("手指按住预览区拖动：卡片跟着走", t.dragging && t.yaw > 0.3, `yaw ${t.yaw.toFixed(2)}`);
 await touch("touchEnd", 330, y);
-await sleep(150);
+await sleep(1600);
 t = JSON.parse(await layout());
-check("松手后回到自动摆动", !t.inside, `inside ${t.inside}`);
+check("松手后回到自动摆动", !t.dragging && t.yaw >= -0.41 && t.yaw <= -0.19, `yaw ${t.yaw.toFixed(2)}`);
 
 // 全屏预览（无头环境里 Fullscreen API 会被拒绝 → 走 CSS 固定定位的退化路径）
 await c.eval(`document.getElementById('fullscreenBtn').click()`);

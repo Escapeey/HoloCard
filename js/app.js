@@ -9,7 +9,7 @@ import { GifWriter, gifPose } from "./gif.js";
   const core = window.HoloCore;
   const MODEL_FX = window.HoloModelFx;
   const { HoloRenderer, orthoView, eyeFromAngles } = window.HoloRender;
-  const VERSION = "v0.7.1";
+  const VERSION = "v0.8.0";
   const THEME_KEY = "holocard-theme";
 
   // 内置素材（assets/presets/）。点击缩略图 = 载入图片 A，图片 B 取下一张（Claude → DeepSeek，与两个 .blend 的默认配对一致）
@@ -53,7 +53,7 @@ import { GifWriter, gifPose } from "./gif.js";
     emission: core.EFFECTS.twin.emission, base: core.EFFECTS.glass.base, glare: 1, exposure: 0,
     activePreset: null,
     viewMode: "2d",
-    yaw: VIEW_HOME.yaw, pitch: VIEW_HOME.pitch, tYaw: 0, tPitch: 0, pointerInside: false, t0: 0,
+    yaw: VIEW_HOME.yaw, pitch: VIEW_HOME.pitch, tYaw: 0, tPitch: 0, dragging: false, t0: 0,
     fixed: null, // 自动化钩子：{ yaw, pitch, dist, scale, w, h, truth }
   };
   let renderer2d = null;
@@ -206,8 +206,8 @@ import { GifWriter, gifPose } from "./gif.js";
     raf = requestAnimationFrame(tick);
     const t = (now - state.t0) / 1000;
     let ty = VIEW_HOME.yaw, tp = VIEW_HOME.pitch;
-    if (state.sway === "fixed") { /* 固定在露脸角度 */ }
-    else if (state.sway === "pointer" || state.pointerInside) { ty = state.tYaw; tp = state.tPitch; }
+    if (state.dragging) { ty = state.tYaw; tp = state.tPitch; } // 按住左键（或手指）拖动：卡片跟着指针走
+    else if (state.sway === "fixed") { /* 固定视角 */ }
     else { ty = VIEW_HOME.yaw + VIEW_SWAY.yaw * Math.sin(t * 0.9); tp = VIEW_HOME.pitch + VIEW_SWAY.pitch * Math.sin(t * 0.63 + 1.0); }
     state.yaw += (ty - state.yaw) * 0.18;
     state.pitch += (tp - state.pitch) * 0.18;
@@ -845,7 +845,7 @@ import { GifWriter, gifPose } from "./gif.js";
 
     $("effect").addEventListener("change", (e) => { state.effect = e.target.value; applyEffect(true); generate(); });
     $("background").addEventListener("change", (e) => { state.background = e.target.value; $("modelBackground").value = state.background; applyParams(); draw2d(); });
-    $("sway").addEventListener("change", (e) => { state.sway = e.target.value; });
+    $("sway").addEventListener("change", (e) => { state.sway = e.target.value; state.dragging = false; });
     $("fit").addEventListener("change", (e) => { state.fit = e.target.value; applyParams(); draw2d(); });
     const em = $("emission");
     em.addEventListener("input", () => { state.emission = +em.value; $("emissionVal").textContent = state.emission.toFixed(1); paintRange(em); applyParams(); draw2d(); });
@@ -859,20 +859,30 @@ import { GifWriter, gifPose } from "./gif.js";
     ex.addEventListener("input", () => { state.exposure = +ex.value; $("exposureVal").textContent = state.exposure.toFixed(2); paintRange(ex); applyParams(); draw2d(); });
 
     const wrap = $("canvasWrap");
-    wrap.addEventListener("pointermove", (e) => {
+    // 2D 预览：按住左键（或手指）拖动，卡片跟着指针走；松手后回到「自动摆动」或「固定视角」
+    const aim = (e) => {
       const r = wrap.getBoundingClientRect();
       state.tYaw = ((e.clientX - r.left) / r.width * 2 - 1) * 0.5;
       state.tPitch = (1 - (e.clientY - r.top) / r.height * 2) * 0.35;
-      state.pointerInside = true;
+    };
+    const endDrag = () => { state.dragging = false; };
+    wrap.addEventListener("pointerdown", (e) => {
+      if (state.viewMode !== "2d" || e.button !== 0) return; // 只在 2D 预览里、只认左键（手指也是 0）
+      state.dragging = true;
+      aim(e);
+      try { wrap.setPointerCapture(e.pointerId); } catch (err) { /* 合成事件没有可捕获的指针 */ }
     });
-    wrap.addEventListener("pointerleave", () => { state.pointerInside = false; });
+    wrap.addEventListener("pointermove", (e) => { if (state.dragging) aim(e); });
+    wrap.addEventListener("pointerup", endDrag);
+    wrap.addEventListener("pointercancel", endDrag);
+    wrap.addEventListener("lostpointercapture", endDrag);
     window.addEventListener("resize", () => { if (state.viewMode === "2d") draw2d(); });
 
-    // URL 参数（分享 / 自动化）: ?mode=dual|single&preset=Claude&b=DeepSeek&effect=twin|dense|glass&background=dark&sway=auto&emission=4.5&glare=1&exposure=0&view=3d&auto=1
+    // URL 参数（分享 / 自动化）: ?mode=dual|single&preset=Claude&b=DeepSeek&effect=twin|dense|glass&background=dark&sway=auto|fixed&emission=4.5&glare=1&exposure=0&view=3d&auto=1
     const q = new URLSearchParams(location.search);
     if (q.get("effect") && core.EFFECTS[q.get("effect")]) { state.effect = q.get("effect"); $("effect").value = state.effect; }
     if (q.get("background")) { state.background = q.get("background"); $("background").value = state.background; }
-    if (q.get("sway")) { state.sway = q.get("sway"); $("sway").value = state.sway; }
+    if (["auto", "fixed"].includes(q.get("sway"))) { state.sway = q.get("sway"); $("sway").value = state.sway; }
     // 系统开启「减少动态效果」且用户没显式指定时，默认固定正视（不做自动摆动）
     else if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) { state.sway = "fixed"; $("sway").value = "fixed"; }
     if (q.get("fit") === "cover") { state.fit = "cover"; $("fit").value = state.fit; }
