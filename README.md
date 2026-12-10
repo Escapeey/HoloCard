@@ -16,7 +16,7 @@
 - **导出**：PNG（2D 成品 1620×2880 / 3D 当前视角）；全息卡片模型 ZIP（`card.glb` + `layers/*.png` + `model.json`），或命令行一条命令产出模型目录。
 - **全屏预览**：输出区「全屏」按钮，预览铺满屏幕、右上角退出；手机可用（没有全屏 API 的浏览器退化为页面内铺满）。
 - **手机**：窄屏单列，预览吸在顶部、控件在下面滚动；手指在预览上拖动让卡片倾斜，3D 下单指旋转、双指缩放。
-- **其他**：深色模式（右上角按钮或 `D` 键）。
+- **其他**：深色模式（右上角按钮或 `D` 键）、左上角返回主页按钮（工具导航页）。
 
 ### 目的
 
@@ -43,7 +43,7 @@
 - 镭射卡：图片 → `loadImage()`（最长边缩到 4096）→ `HoloRenderer.setImage()` → 每帧 `render(view)`（节点图 → 眩光 → 视图变换）→ 画布 → 下载 PNG。
 - 全息卡片：四张图 + 清单 → `buildModel()` → `card.glb` + `layers/*.png` + `model.json` → `setModel()`（解析 GLB、按角色建顶点数组、按图层名上传纹理）→ 每帧按视角对每层做 UV 偏移。
 
-测试：`node test/validate.mjs`、`node test/pipeline.test.mjs` 纯 Node；`node test/with-browser.mjs <测试…>` 起静态服务（8767 端口）+ 无头 Chrome 跑 `smoke` / `capture_truth` / `capture_probes` / `capture_bandflip` / `ui_upload` / `capture_site` / `model_render` / `preview_angle` / `mobile`，共 259 项。逐像素对照只在真实 GPU 上有意义，runner 启动时会先确认。
+测试：`node test/validate.mjs`、`node test/pipeline.test.mjs` 纯 Node；`node test/with-browser.mjs <测试…>` 起静态服务（8767 端口）+ 无头 Chrome 跑 `smoke` / `capture_truth` / `capture_probes` / `capture_bandflip` / `ui_upload` / `capture_site` / `model_render` / `preview_angle` / `mobile`，共 262 项。逐像素对照只在真实 GPU 上有意义，runner 启动时会先确认。
 
 部署：push `main` → GitHub Actions（`.github/workflows/pages.yml`）→ GitHub Pages（子路径 `/HoloCard/`）。
 
@@ -176,7 +176,6 @@
 | 全息卡片里主体被裁掉 | 主体图按 `subjectScale × safeArea.scale` 缩放后摆在卡面上，四周要自带留白；拖「主体缩放」「主体位置」调整。 |
 | 描金边不亮 | 线描图是特效输入：只有光带扫到主体时才亮。转动视角找光带，或把「描金边」「扫光」调大。 |
 | 3D 视图里镭射卡不闪 | 3D 视图和 2D 预览是同一个渲染器，视角不同环带位置不同；换一下角度。 |
-| 3D 视图里全息卡片没有特效 | 从 2D 切到 3D 时特效参数没有带过去：换一次特效再换回来即可（已列入后续规划）。 |
 | 3D 视图黑屏 | 需要 WebGL2 与浮点渲染目标（`EXT_color_buffer_float`）。 |
 | 手机上在预览区滑动，页面不滚动 | 预览区把触摸留给了倾斜卡片；在预览以外的区域滑动来滚动页面，或点「全屏」。 |
 | 点全屏后地址栏还在 | iPhone Safari 这类浏览器对非视频元素没有全屏 API，此时是页面内铺满：预览占满可见区域，但地址栏不会隐藏。 |
@@ -312,8 +311,6 @@ URL 参数：`mode`、`preset`、`b`、`effect`、`background`、`sway`、`fit`�
 
 以下是建议清单，不是承诺：
 
-- **主页返回按钮**：顶栏左上角加一个按钮，跳回工具导航页。
-- **3D 视图下的特效同步**：从 2D 切到 3D 时全息卡片的特效没有带过去，要换一次特效才恢复。
 - **手机上的全息卡片**：大图层 + mipmap 对低端机偏重，需要实测并考虑降分辨率。
 - **页面端构建放进 Web Worker**：大图构建目前会阻塞界面零点几秒。
 - **模型 3D 抗锯齿**：模型在 3D 视图里边缘有锯齿。

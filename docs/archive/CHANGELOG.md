@@ -5,6 +5,37 @@
 
 ---
 
+## v0.5.0 — 顶栏返回主页按钮 + 修复 3D 视图下全息卡片特效丢失
+
+- **时间点**：2026-12-10 09:49 (+0800)
+- **变更文档（回溯点）**：[`docs/archive/version/v0-5-0.md`](version/v0-5-0.md)
+  - 含：改动原因 / 改动方案 / 最终改动方案 / 改动结果 / 遗留事项 / 风险点
+- **改动摘要**：按用户要求（README 上库之后），顶栏左上角加「返回主页」图标按钮（相对路径 `../`，回到工具导航页）；
+  修复从 2D 切到 3D 时全息卡片特效消失的问题 —— 3D 渲染器是另起的一份，进 3D 与切回全息卡片时都同步当前特效参数。
+  版本 → v0.5.0（中版本）。全量 262 项全过。
+
+### 回溯点文件路径
+
+| 类别 | 路径 |
+|---|---|
+| 页面 / 样式 | `index.html`、`css/style.css` |
+| 交互 | `js/app.js` |
+| 测试 | `test/model_render.mjs`、`docs/analysis/test_v0-5-0.log` |
+| 说明 | `README.md`、`docs/archive/version/v0-5-0.md`、`docs/archive/CHANGELOG.md` |
+
+### git commit 信息（本版本 commit 位置总结）
+
+| 序 | 类型 | 短哈希 | 完整哈希 | 说明 |
+|---|---|---|---|---|
+| H1 | code | `922b2e8` | `922b2e83d9cab60604a3dea70e91f7f357f0720d` | feat: v0.5.0 顶栏返回主页按钮 + 修复 3D 视图下全息卡片特效丢失 |
+| H2 | docs | （H3 回填） | （H3 回填） | docs: v0.5.0 变更文档 + 开发者日志（六回溯点齐全） |
+
+> 验证结论：`node test/validate.mjs` → ALL PASS（40 项）；`node test/pipeline.test.mjs` → ALL PASS（73 项）；
+> `node test/with-browser.mjs test/smoke.mjs test/capture_truth.mjs test/capture_probes.mjs test/capture_bandflip.mjs test/ui_upload.mjs test/capture_site.mjs test/model_render.mjs test/preview_angle.mjs test/mobile.mjs` → 全部 ALL PASS（149 项，真实 GPU）。
+> 完整日志见 `docs/analysis/test_v0-5-0.log`。
+
+---
+
 ## v0.4.1 — README 改写为「技术货架说明」（PerlerBeads 格式）
 
 - **时间点**：2026-12-10 09:42 (+0800)
