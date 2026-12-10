@@ -27,7 +27,7 @@
 | 序 | 类型 | 短哈希 | 完整哈希 | 说明 |
 |---|---|---|---|---|
 | H1 | code | `29358dc` | `29358dc8f73fface962a2042a0ec4d04d8a9199d` | feat: v0.8.0 2D 视角改为两个选项，两种模式下都可以按住左键拖动 |
-| H2 | docs | （H3 回填） | （H3 回填） | docs: v0.8.0 变更文档 + 开发者日志（六回溯点齐全） |
+| H2 | docs | `8529371` | `852937145b3a3b96fd3aa86de95b225e18c7d058` | docs: v0.8.0 变更文档 + 开发者日志（六回溯点齐全） |
 
 > 验证结论：`node test/validate.mjs` → ALL PASS（40 项）；`node test/pipeline.test.mjs` → ALL PASS（73 项）；`node test/gif.test.mjs` → ALL PASS（8 项）；
 > `node test/with-browser.mjs test/smoke.mjs test/capture_truth.mjs test/capture_probes.mjs test/capture_bandflip.mjs test/ui_upload.mjs test/capture_site.mjs test/model_render.mjs test/preview_angle.mjs test/mobile.mjs test/gif_export.mjs` → 全部 ALL PASS（168 项，真实 GPU）。
