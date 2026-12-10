@@ -183,6 +183,15 @@ check("无 GL 错误", s.glError === 0, "glError=" + s.glError);
 const home = await c.eval(`JSON.stringify({ href: document.querySelector('.home-link').getAttribute('href'), label: document.querySelector('.home-link').getAttribute('aria-label') })`);
 check("顶栏左上角有返回主页按钮（相对路径 ../，子路径安全）", home === '{"href":"../","label":"返回主页"}', home);
 
+// 镭射大类选的效果不应影响全息卡片：彩虹镭射走 Standard 视图变换、玻璃碎片走 AgX，模型画面必须逐像素一致
+const grab = (who, id) => c.eval(`(() => { const r = HoloApp.${who}; r.setEffect('${id}'); ${who === "renderer" ? "HoloApp.draw2d()" : "HoloApp.viewer._renderOnce()"}; const p = r.readPixels(); let s = ""; for (let i = 0; i < p.length; i += 0x8000) s += String.fromCharCode.apply(null, p.subarray(i, i + 0x8000)); return btoa(s); })()`);
+const maxDiff = (a, b) => { let m = 0; for (let i = 0; i < a.length; i++) m = Math.max(m, Math.abs(a[i] - b[i])); return m; };
+{
+  const a = Buffer.from(await grab("renderer", "twin"), "base64"), b = Buffer.from(await grab("renderer", "glass"), "base64");
+  check("镭射大类选的效果不影响全息卡片（2D：彩虹镭射 vs 玻璃碎片逐像素一致）", maxDiff(a, b) <= 1, `max ${maxDiff(a, b)}`);
+  await c.eval(`HoloApp.renderer.setEffect(HoloApp.state.effect)`);
+}
+
 // 「下载模型」的 ZIP：浏览器端压缩 → Node 端读回，与磁盘上的预装模型逐字节比较图层
 {
   const zip = Buffer.from(await c.eval(`HoloApp.modelZip()`), "base64");
@@ -391,6 +400,13 @@ const fxDiff = await c.eval(`(() => {
   return s / (a.length / 4 * 3);
 })()`);
 check("2D → 3D：特效参数带进 3D 渲染器（3D 画面与无特效不同）", JSON.parse(m3).fx === "classic-holo" && fxDiff > 1, `3D 特效 ${JSON.parse(m3).fx}，与无特效的平均差 ${fxDiff.toFixed(2)}/255`);
+{
+  // 3D 视图的特效带时间（噪波漂移、闪星闪烁），所以这项在「无特效」下比：只留视图变换这一个变量
+  await c.eval(`HoloApp.setModelParams({ effect: "none" })`);
+  const a = Buffer.from(await grab("viewer.renderer", "twin"), "base64"), b = Buffer.from(await grab("viewer.renderer", "glass"), "base64");
+  check("镭射大类选的效果不影响全息卡片（3D：彩虹镭射 vs 玻璃碎片逐像素一致）", maxDiff(a, b) <= 1, `max ${maxDiff(a, b)}`);
+  await c.eval(`HoloApp.viewer.setEffect(HoloApp.state.effect); HoloApp.setModelParams({ effect: "classic-holo" })`);
+}
 await shot("model_3d.png");
 
 // ---------- 5) 用户上传四张图；坏输入报错 ----------

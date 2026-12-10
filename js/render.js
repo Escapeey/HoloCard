@@ -552,7 +552,9 @@
         p.v3("uTint", tint[0], tint[1], tint[2]);
         p.v2("uInSize", input.w, input.h);
         p.i1("uFinal", final ? 1 : 0);
-        p.i1("uView", !truth && !view.probe && E && E.viewTransform === "agx" ? 1 : 0);
+        // 视图变换跟着「当前画的是谁」走：镭射卡按效果的设置（Standard / AgX）；全息卡片固定 Standard，
+        // 不受双卡 / 单卡里选的是哪个镭射效果影响
+        p.i1("uView", !this.model && !truth && !view.probe && E && E.viewTransform === "agx" ? 1 : 0);
         p.f1("uExposure", truth ? 0 : this.params.exposure);
       });
     }
