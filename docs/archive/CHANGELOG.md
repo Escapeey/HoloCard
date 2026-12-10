@@ -5,6 +5,37 @@
 
 ---
 
+## v0.7.0 — 「导出 GIF」移到「下载 PNG」旁边，弹窗实时预览
+
+- **时间点**：2026-12-10 10:38 (+0800)
+- **变更文档（回溯点）**：[`docs/archive/version/v0-7-0.md`](version/v0-7-0.md)
+  - 含：改动原因 / 改动方案 / 最终改动方案 / 改动结果 / 遗留事项 / 风险点
+- **改动摘要**：按用户要求（参考 HoloSticker），「导出 GIF」从 3D 工具条移到输出区右上角、和「下载 PNG」并排同样式；
+  弹窗改为居中模态：上方预览区实时循环播放所选动作，下方两列选项，导出时显示进度，完成后预览区换成成品并给出「保存 GIF」链接；
+  导出不依赖 3D 视图（对话框里另起一份渲染器）。版本 → v0.7.0（中版本）。全量 285 项全过。
+
+### 回溯点文件路径
+
+| 类别 | 路径 |
+|---|---|
+| 页面 / 样式 | `index.html`、`css/style.css` |
+| 交互 / 编码器 / 3D | `js/app.js`、`js/gif.js`、`js/view3d.js` |
+| 测试 | `test/gif_export.mjs`、`docs/analysis/test_v0-7-0.log` |
+| 说明 | `README.md`、`docs/archive/version/v0-7-0.md`、`docs/archive/CHANGELOG.md` |
+
+### git commit 信息（本版本 commit 位置总结）
+
+| 序 | 类型 | 短哈希 | 完整哈希 | 说明 |
+|---|---|---|---|---|
+| H1 | code | `0c2c524` | `0c2c524dcc4c617c088ee2e9e077076fbcaa83aa` | feat: v0.7.0 「导出 GIF」移到「下载 PNG」旁边，弹窗实时预览（参考 HoloSticker） |
+| H2 | docs | （H3 回填） | （H3 回填） | docs: v0.7.0 变更文档 + 开发者日志（六回溯点齐全） |
+
+> 验证结论：`node test/validate.mjs` → ALL PASS（40 项）；`node test/pipeline.test.mjs` → ALL PASS（73 项）；`node test/gif.test.mjs` → ALL PASS（8 项）；
+> `node test/with-browser.mjs test/smoke.mjs test/capture_truth.mjs test/capture_probes.mjs test/capture_bandflip.mjs test/ui_upload.mjs test/capture_site.mjs test/model_render.mjs test/preview_angle.mjs test/mobile.mjs test/gif_export.mjs` → 全部 ALL PASS（164 项，真实 GPU）。
+> 完整日志见 `docs/analysis/test_v0-7-0.log`。
+
+---
+
 ## v0.6.0 — 3D 模式导出 GIF（左右摆动 / 自动旋转）
 
 - **时间点**：2026-12-10 10:13 (+0800)

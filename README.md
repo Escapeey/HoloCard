@@ -13,7 +13,7 @@
   - 全息卡片：预装模型（示例水晶 / 超级蒂安希）或四张图 → 分层景深卡模型；可叠加特效（无 / 经典镭射 / 粉钻 / 翡翠极光 / 古金 / 冰晶 / 星云），可调视差与特效参数。
 - **参数**：背景、视角（自动摆动 / 跟随鼠标 / 固定角度）、图片适配、发光强度、辉光强度、底图亮度（玻璃碎片）、曝光；全息卡片另有特效强度 / 描金边 / 扫光 / 闪点 / 辉光、主体深度 / 背景深度 / 主体缩放 / 主体位置。
 - **2D 预览 / 3D 视图**：3D 下拖拽旋转、滚轮缩放、右键平移、自动旋转。
-- **导出**：PNG（2D 成品 1620×2880 / 3D 当前视角）；3D 下可导出循环 GIF（左右摆动 / 自动旋转，可选背景、尺寸、帧率、时长）；全息卡片模型 ZIP（`card.glb` + `layers/*.png` + `model.json`），或命令行一条命令产出模型目录。
+- **导出**：PNG（2D 成品 1620×2880 / 3D 当前视角）；循环 GIF（按钮与「下载 PNG」并排；弹窗里实时预览所选动作，可选动作、背景、尺寸、帧率、时长，导出后预览成品并保存）；全息卡片模型 ZIP（`card.glb` + `layers/*.png` + `model.json`），或命令行一条命令产出模型目录。
 - **全屏预览**：输出区「全屏」按钮，预览铺满屏幕、右上角退出；手机可用（没有全屏 API 的浏览器退化为页面内铺满）。
 - **手机**：窄屏单列，预览吸在顶部、控件在下面滚动；手指在预览上拖动让卡片倾斜，3D 下单指旋转、双指缩放。
 - **其他**：深色模式（右上角按钮或 `D` 键）、左上角返回主页按钮（工具导航页）。
@@ -31,20 +31,20 @@
 | `js/core.js` | 955 | 三个效果的节点图参数 + GLSL 生成（材质 / 眩光 / 视图变换），纯函数，浏览器 / Node 双用 |
 | `js/render.js` | 642 | `HoloRenderer`：材质 → 眩光合成器 → 视图变换；全息卡片（角色 / 图层绑定 + 2.5D 视差 + 特效 + Bloom） |
 | `js/modelfx.js` | 389 | 全息卡片特效：七个预置与 GLSL 生成（箔面场 / 色带 / 混合 / 扫光 / 描金边 / 闪星 / 箔闪点） |
-| `js/view3d.js` | 185 | `CardViewer`：three.js 相机 + OrbitControls，按视角生成 `view` 交给 `HoloRenderer`；导出用的定机位渲染 |
-| `js/gif.js` | 196 | GIF 编码（GIF89a，中位切分调色板 + LZW，零依赖），3D 导出用 |
-| `js/app.js` | 894 | 状态、三大类、预设与上传、参数绑定、2D / 3D / 全屏、导出、主题 |
+| `js/view3d.js` | 191 | `CardViewer`：three.js 相机 + OrbitControls，按视角生成 `view` 交给 `HoloRenderer`；导出用的定机位渲染 |
+| `js/gif.js` | 205 | GIF 编码（GIF89a，中位切分调色板 + LZW，零依赖），3D 导出用 |
+| `js/app.js` | 975 | 状态、三大类、预设与上传、参数绑定、2D / 3D / 全屏、导出、主题 |
 | `pipeline/core.mjs` | 654 | 全息卡片流水线（纯函数，Node 与浏览器共用）：清单、图层登记、校验、卡空间几何、GLB 读写、视差、打包 |
 | `pipeline/build.mjs` / `png.mjs` / `sample.mjs` | 67 / 90 / 127 | 一条命令、零依赖 PNG 读写、合成示例图层 |
-| `css/style.css` | 464 | 奶油乳胶拟物主题（浅色 / 深色两套 token）+ 窄屏单列布局 |
-| `index.html` | 325 | 页面结构：顶栏、大类切换、参数面板、预览区、页脚 |
+| `css/style.css` | 474 | 奶油乳胶拟物主题（浅色 / 深色两套 token）+ 窄屏单列布局 |
+| `index.html` | 333 | 页面结构：顶栏、大类切换、参数面板、预览区、页脚 |
 
 数据流：
 
 - 镭射卡：图片 → `loadImage()`（最长边缩到 4096）→ `HoloRenderer.setImage()` → 每帧 `render(view)`（节点图 → 眩光 → 视图变换）→ 画布 → 下载 PNG。
 - 全息卡片：四张图 + 清单 → `buildModel()` → `card.glb` + `layers/*.png` + `model.json` → `setModel()`（解析 GLB、按角色建顶点数组、按图层名上传纹理）→ 每帧按视角对每层做 UV 偏移。
 
-测试：`node test/validate.mjs`、`node test/pipeline.test.mjs`、`node test/gif.test.mjs` 纯 Node；`node test/with-browser.mjs <测试…>` 起静态服务（8767 端口）+ 无头 Chrome 跑 `smoke` / `capture_truth` / `capture_probes` / `capture_bandflip` / `ui_upload` / `capture_site` / `model_render` / `preview_angle` / `mobile` / `gif_export`，共 281 项。逐像素对照只在真实 GPU 上有意义，runner 启动时会先确认。
+测试：`node test/validate.mjs`、`node test/pipeline.test.mjs`、`node test/gif.test.mjs` 纯 Node；`node test/with-browser.mjs <测试…>` 起静态服务（8767 端口）+ 无头 Chrome 跑 `smoke` / `capture_truth` / `capture_probes` / `capture_bandflip` / `ui_upload` / `capture_site` / `model_render` / `preview_angle` / `mobile` / `gif_export`，共 285 项。逐像素对照只在真实 GPU 上有意义，runner 启动时会先确认。
 
 部署：push `main` → GitHub Actions（`.github/workflows/pages.yml`）→ GitHub Pages（子路径 `/HoloCard/`）。
 
@@ -60,7 +60,7 @@
   4. 切到「3D 视图」，拖拽旋转、滚轮缩放，再点「自动旋转」。
   5. 切到「全息卡片」，点「超级蒂安希」；换特效，拖「主体深度」「描金边」，找一个角度让光带扫到主体。
   6. 点「全屏」；再点「下载模型」，解压看 `card.glb` / `layers/` / `model.json`。
-  7. 在 3D 视图里点「导出 GIF」，选「左右摆动」或「自动旋转」、尺寸和时长，导出后用图片查看器打开。
+  7. 点「下载 PNG」旁边的「导出 GIF」，在弹窗里换动作看实时预览，选尺寸和时长，导出后点「保存 GIF」。
 
 ## 3. 三步上手
 
