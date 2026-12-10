@@ -215,7 +215,8 @@ body {
   box-shadow: var(--neu-raised-sm);
   transition: color .15s, box-shadow .15s, transform .1s;
 }
-.preset img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: var(--radius-sm); background: var(--muted); }
+/* 缩略图顶部对齐裁切（对齐 HoloSticker / PerlerBeads 的 object-top）：竖幅卡面溢出方框时保留主体头部；个别预设由 JS 的 thumbPos 覆盖 */
+.preset img { width: 100%; aspect-ratio: 1; object-fit: cover; object-position: top; border-radius: var(--radius-sm); background: var(--muted); }
 .preset span { font-size: 11px; color: var(--muted-foreground); }
 .preset:hover { color: var(--apricot); }
 .preset:active { box-shadow: var(--neu-pressed-sm); }

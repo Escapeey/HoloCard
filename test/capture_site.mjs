@@ -62,6 +62,8 @@ check("标题「镭射卡生成器」+ <title> 同步", s.h1 === "镭射卡生�
 check("页脚署名 开发者:Veyr", s.footHint === "开发者:Veyr", s.footHint);
 check("页面不出现 blend 字样", await c.eval(`!document.body.innerText.match(/blend/i)`), await c.eval(`(document.body.innerText.match(/.{0,12}blend.{0,12}/i) || [""])[0]`));
 check("效果参数下没有介绍文字", await c.eval(`!document.getElementById("effectInfo")`));
+const thumbs = await c.eval(`JSON.stringify([...document.querySelectorAll('#presetGrid .preset')].map(b => b.dataset.id + ':' + getComputedStyle(b.querySelector('img')).objectPosition))`);
+check("素材缩略图顶部对齐（露出主体头部）；哈基米按素材下移", thumbs === JSON.stringify(["Claude:50% 0%", "DeepSeek:50% 0%", "Gemini:50% 0%", "GPT:50% 0%", "Grok:50% 0%", "Kimi:50% 0%", "Qwen:50% 0%", "Hakimi:50% 65%"]), thumbs);
 check("奶油乳胶 token 已加载（--radius 1rem、--neu-raised）", s.radius === "1rem" && s.raised, `radius=${s.radius}`);
 check("无横向溢出", s.overflowX <= 0, "overflowX=" + s.overflowX);
 check("默认效果 彩虹镭射 / 发光 4.5 / 2D", s.effect === "twin" && s.emission === "4.5" && s.view === "2d" && s.statEffect === "效果 彩虹镭射" && await c.eval(`document.querySelector("#effect option[value=twin]").textContent === "彩虹镭射"`), JSON.stringify({ effect: s.effect, emission: s.emission, view: s.view, stat: s.statEffect }));

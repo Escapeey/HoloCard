@@ -9,7 +9,7 @@ import { GifWriter, gifPose } from "./gif.js";
   const core = window.HoloCore;
   const MODEL_FX = window.HoloModelFx;
   const { HoloRenderer, orthoView, eyeFromAngles } = window.HoloRender;
-  const VERSION = "v0.8.0";
+  const VERSION = "v0.8.1";
   const THEME_KEY = "holocard-theme";
 
   // 内置素材（assets/presets/）。点击缩略图 = 载入图片 A，图片 B 取下一张（Claude → DeepSeek，与两个 .blend 的默认配对一致）
@@ -21,7 +21,7 @@ import { GifWriter, gifPose } from "./gif.js";
     { id: "Grok", name: "Grok", file: "Grok.png" },
     { id: "Kimi", name: "Kimi", file: "Kimi.png" },
     { id: "Qwen", name: "千问", file: "千问.png" },
-    { id: "Hakimi", name: "哈基米", file: "哈基米.png" },
+    { id: "Hakimi", name: "哈基米", file: "哈基米.png", thumbPos: "50% 65%" },
   ];
   const ASSET = "assets/presets/";
   const MAX_SAMPLE_SIDE = 4096; // 贴图分辨率上限（性能护栏）
@@ -710,7 +710,7 @@ import { GifWriter, gifPose } from "./gif.js";
     for (const p of PRESETS) {
       const btn = document.createElement("button");
       btn.className = "preset"; btn.dataset.id = p.id; btn.type = "button";
-      btn.innerHTML = `<img src="${ASSET + p.file}" alt="${p.name}" loading="lazy"><span>${p.name}</span><i class="tag" data-slot="a" hidden>A</i><i class="tag b" data-slot="b" hidden>B</i>`;
+      btn.innerHTML = `<img src="${ASSET + p.file}" alt="${p.name}" loading="lazy"${p.thumbPos ? ` style="object-position:${p.thumbPos}"` : ""}><span>${p.name}</span><i class="tag" data-slot="a" hidden>A</i><i class="tag b" data-slot="b" hidden>B</i>`;
       btn.addEventListener("click", () => selectPreset(p));
       grid.appendChild(btn);
     }
