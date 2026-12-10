@@ -27,7 +27,7 @@
 | 序 | 类型 | 短哈希 | 完整哈希 | 说明 |
 |---|---|---|---|---|
 | H1 | code | `62a916e` | `62a916edf197cca56be950b35ede92e307a75421` | feat: v0.9.0 默认正视（环带在卡面中间）、固定视角下拖动并停在最后位置、3D 改自动摆动 |
-| H2 | docs | （H3 回填） | （H3 回填） | docs: v0.9.0 变更文档 + 开发者日志（六回溯点齐全） |
+| H2 | docs | `774f5f2` | `774f5f26cf3b2429c314b2a53daca100146c69f7` | docs: v0.9.0 变更文档 + 开发者日志（六回溯点齐全） |
 
 > 验证结论：`node test/validate.mjs` → ALL PASS（40 项）；`node test/pipeline.test.mjs` → ALL PASS（73 项）；`node test/gif.test.mjs` → ALL PASS（8 项）；
 > `node test/with-browser.mjs test/smoke.mjs test/capture_truth.mjs test/capture_probes.mjs test/capture_bandflip.mjs test/ui_upload.mjs test/capture_site.mjs test/model_render.mjs test/preview_angle.mjs test/mobile.mjs test/gif_export.mjs` → 全部 ALL PASS（170 项，真实 GPU）。
