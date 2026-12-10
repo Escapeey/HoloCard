@@ -2,13 +2,14 @@
  * 全息卡片：预装模型 / 四张图 → 模型（card.glb + layers/*.png + model.json），叠加特效（箔面 / 扫光 / 描金边 / 闪星），可调视差与特效参数。 */
 import { CardViewer, blendCamera, viewFromCamera } from "./view3d.js";
 import { buildModel, parseGlb, modelArchive, DEFAULTS } from "../pipeline/core.mjs";
+import { GifWriter } from "./gif.js";
 
 (function () {
   "use strict";
   const core = window.HoloCore;
   const MODEL_FX = window.HoloModelFx;
   const { HoloRenderer, orthoView, eyeFromAngles } = window.HoloRender;
-  const VERSION = "v0.5.0";
+  const VERSION = "v0.6.0";
   const THEME_KEY = "holocard-theme";
 
   // 内置素材（assets/presets/）。点击缩略图 = 载入图片 A，图片 B 取下一张（Claude → DeepSeek，与两个 .blend 的默认配对一致）
@@ -574,6 +575,73 @@ import { buildModel, parseGlb, modelArchive, DEFAULTS } from "../pipeline/core.m
     if (!active && nativeFullscreen) { nativeFullscreen = false; if ($("output").classList.contains("is-fullscreen")) setFullscreen(false); }
   }
 
+  // ---------- 导出 GIF（3D） ----------
+  const GIF_SIZES = { "360x640": [360, 640], "540x960": [540, 960], "720x1280": [720, 1280] };
+  function gifOptions() {
+    const [width, height] = GIF_SIZES[$("gifSize").value] || GIF_SIZES["540x960"];
+    return { action: $("gifAction").value, background: $("gifBackground").value, width, height, fps: +$("gifFps").value, seconds: +$("gifSeconds").value };
+  }
+
+  /**
+   * 逐帧按固定机位渲染 3D 卡片并编码成 GIF（循环播放）。返回 { bytes, frames, width, height }。
+   * 动作：sway = 左右摆动（环带扫过整张卡，双卡会换图）；spin = 自动旋转一整圈。
+   */
+  async function exportGif(opts = gifOptions(), onProgress = () => {}) {
+    if (!viewer || !viewer.renderer.hasContent()) throw new Error("3D 视图里没有内容");
+    const { action, background, width, height, fps, seconds } = opts;
+    const frames = Math.max(2, Math.round(fps * seconds));
+    const r = viewer.renderer;
+    const keep = { background: r.params.background, w: viewer.canvas.width, h: viewer.canvas.height };
+    viewer.setActive(false); // 导出期间停掉 3D 渲染循环，免得和逐帧渲染抢画布
+    try {
+      r.setParams({ background });
+      r.resize(width, height);
+      const writer = new GifWriter({ width, height, delay: 1000 / fps, transparent: background === "transparent" });
+      const half = height >> 1;
+      for (let i = 0; i < frames; i++) {
+        const t = i / frames, a = t * Math.PI * 2;
+        const yaw = action === "spin" ? a : 0.45 * Math.sin(a);
+        const pitch = action === "spin" ? 0.08 : 0.05 + 0.08 * Math.sin(a + 1.0);
+        const px = viewer.renderPose(yaw, pitch, t * seconds); // readPixels 自下而上
+        for (let y = 0; y < half; y++) { // 翻成自上而下
+          const top = y * width * 4, bot = (height - 1 - y) * width * 4;
+          for (let x = 0; x < width * 4; x++) { const tmp = px[top + x]; px[top + x] = px[bot + x]; px[bot + x] = tmp; }
+        }
+        writer.addFrame(px);
+        onProgress((i + 1) / frames);
+        await new Promise((res) => setTimeout(res, 0)); // 让出主线程，进度能画出来
+      }
+      return { bytes: writer.finish(), frames, width, height };
+    } finally {
+      r.setParams({ background: keep.background });
+      viewer.resize();
+      viewer.setActive(true);
+    }
+  }
+
+  function openGifDialog() {
+    $("gifBackground").value = state.background;
+    $("gifProgress").textContent = "";
+    $("gifExportBtn").disabled = false;
+    $("gifDialog").hidden = false;
+  }
+  function closeGifDialog() { $("gifDialog").hidden = true; }
+
+  async function runGifExport() {
+    const btn = $("gifExportBtn");
+    btn.disabled = true;
+    try {
+      const { bytes, frames } = await exportGif(gifOptions(), (k) => { $("gifProgress").textContent = `正在导出… ${Math.round(k * 100)}%`; });
+      const url = URL.createObjectURL(new Blob([bytes], { type: "image/gif" }));
+      triggerDownload(url, `${baseName()}-3d-${$("gifAction").value}.gif`);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      $("gifProgress").textContent = `已导出 ${frames} 帧 · ${(bytes.length / 1048576).toFixed(1)} MB`;
+    } catch (e) {
+      $("gifProgress").textContent = "导出失败：" + e.message;
+    }
+    btn.disabled = false;
+  }
+
   // ---------- 素材 / 上传 ----------
   function buildPresets() {
     const grid = $("presetGrid");
@@ -696,6 +764,9 @@ import { buildModel, parseGlb, modelArchive, DEFAULTS } from "../pipeline/core.m
     document.querySelectorAll("#viewToggle .seg-btn").forEach((b) => b.addEventListener("click", () => setViewMode(b.dataset.view)));
     document.querySelectorAll("#modeToggle .seg-btn").forEach((b) => b.addEventListener("click", () => setMode(b.dataset.mode)));
     $("resetViewBtn").addEventListener("click", () => viewer && viewer.resetView());
+    $("gifBtn").addEventListener("click", openGifDialog);
+    $("gifExportBtn").addEventListener("click", runGifExport);
+    $("gifCancelBtn").addEventListener("click", closeGifDialog);
     $("fullscreenBtn").addEventListener("click", () => setFullscreen(true));
     $("exitFullscreenBtn").addEventListener("click", () => setFullscreen(false));
     document.addEventListener("fullscreenchange", onFullscreenChange);
@@ -767,7 +838,7 @@ import { buildModel, parseGlb, modelArchive, DEFAULTS } from "../pipeline/core.m
       state,
       get renderer() { return renderer2d; },
       get viewer() { return viewer; },
-      generate, setViewMode, setMode, draw2d, view2d, buildModelNow, loadPrebuilt,
+      generate, setViewMode, setMode, draw2d, view2d, buildModelNow, loadPrebuilt, exportGif,
       setFixed(v) { state.fixed = v; },
       /** 自动化：模型的调试输出（0 合成 / 1 主体遮罩 / 2 文字遮罩 / 3 背景 / 4 线描墨线 / 5 主体采样坐标 / 6 描金边 / 7 扫光）。 */
       setModelDebug(n) { state.fixed = Object.assign({ yaw: 0, pitch: 0, dist: 0, scale: 0, w: 0, h: 0 }, state.fixed || {}, { modelDebug: n }); },

@@ -134,6 +134,30 @@ export class CardViewer {
     this.renderer.render(v);
   }
 
+  /**
+   * 导出用：按给定角度渲染一帧到当前画布（按画布宽高比重新取景，不改动用户的轨道视角）。
+   * 返回像素（RGBA，自下而上）。调用前先用 renderer.resize() 设好导出尺寸。
+   */
+  renderPose(yaw, pitch, time) {
+    const r = this.renderer, half = r.extent;
+    const tan = Math.tan(THREE.MathUtils.degToRad(this.camera.fov) / 2);
+    const aspect = this.canvas.width / this.canvas.height;
+    const dist = Math.max((half[1] * MARGIN) / tan, (half[0] * MARGIN) / (tan * aspect));
+    const cam = this._poseCam || (this._poseCam = new THREE.PerspectiveCamera(this.camera.fov, 1, 0.1, 500));
+    cam.fov = this.camera.fov;
+    cam.aspect = aspect;
+    cam.near = Math.max(0.05, dist / 200);
+    cam.far = dist * 10 + 20;
+    const cp = Math.cos(pitch);
+    cam.position.set(dist * Math.sin(yaw) * cp, dist * Math.sin(pitch), dist * Math.cos(yaw) * cp);
+    cam.lookAt(0, 0, 0);
+    cam.updateProjectionMatrix();
+    const v = viewFromCamera(cam, this.canvas.height);
+    v.time = time || 0;
+    r.render(v);
+    return r.readPixels();
+  }
+
   _loop() {
     if (!this.active) return;
     this._raf = requestAnimationFrame(() => this._loop());

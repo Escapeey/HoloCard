@@ -1,0 +1,387 @@
+=== v0.6.0 全量测试 · 2026-12-10 10:11 ===
+
+--- node test/validate.mjs ---
+PASS 双面闪卡.blend 参数全部能在 dump 中找到 107 个数值
+PASS 密集镭射.blend 参数全部能在 dump 中找到 79 个数值
+PASS 玻璃碎片镭射.blend 参数全部能在 dump 中找到 65 个数值
+PASS 密集镭射 Voronoi Normalize=True、双面闪卡=False（dump_voronoi.py 实测） 
+PASS 视图变换：双面闪卡 Standard、密集镭射 / 玻璃碎片 AgX 
+PASS 玻璃碎片：自发光 Strength 10、Roughness 0.5、迷幻纹理层数 3（探针实测） 
+PASS 发光强度 4.5 / 2.0 
+PASS Simple Star 冲激响应对称（fade 0.9, iterations 2） K=10 asymmetry=2.78e-17
+PASS Simple Star 直流增益≈1（fade 0.9, iterations 2） Σg=0.999768
+PASS Simple Star 截断误差 < 1e-3（fade 0.9, iterations 2） g[K]=1.42e-4
+PASS Simple Star 冲激响应对称（fade 0.9, iterations 3） K=19 asymmetry=0.00e+0
+PASS Simple Star 直流增益≈1（fade 0.9, iterations 3） Σg=0.999414
+PASS Simple Star 截断误差 < 1e-3（fade 0.9, iterations 3） g[K]=1.37e-4
+PASS Simple Star 冲激响应对称（fade 0.9, iterations 4） K=29 asymmetry=0.00e+0
+PASS Simple Star 直流增益≈1（fade 0.9, iterations 4） Σg=0.999168
+PASS Simple Star 截断误差 < 1e-3（fade 0.9, iterations 4） g[K]=1.26e-4
+PASS Streaks 衰减系数 = 1/(5+1-iterations) 
+PASS Bloom 强度 = strength / chainLength 
+PASS AgX LUT 尺寸 57³ RGB uint16 bytes=1111158
+PASS AgX M1（Rec.709→E-Gamut）行和≈1（中性灰不变） 1.0000000, 1.0000000, 1.0000000
+PASS AgX 分配区间 [-12.47393, 12.5260688117] 
+PASS mixFrag 含 3D LUT 采样与四面体插值 
+PASS 缺少 AgX 查找表时 mixFrag 报错 
+PASS twin 材质着色器不含 GLSL 保留字标识符 
+PASS twin 材质着色器含节点图关键函数 
+PASS twin 颜色渐变 → 浮点用亮度（RGB to BW） 
+PASS twin 矢量 → 浮点用平均 
+PASS dense 材质着色器不含 GLSL 保留字标识符 
+PASS dense 材质着色器含节点图关键函数 
+PASS dense 颜色渐变 → 浮点用亮度（RGB to BW） 
+PASS dense 矢量 → 浮点用平均 
+PASS 环带驱动换图：遮罩与镭射色带共用相位（uMaskMode 0/1/2） 
+PASS 玻璃碎片：底图亮度参数（base 0.5 → uBase） 
+PASS 玻璃碎片：4D 沃罗诺伊 + 迷幻纹理 + 饱和度×2 + 粗糙金属 EnvBRDF + 混合着色器 
+PASS 玻璃碎片：细噪声沃罗诺伊未归一化（Normalize=False） 
+PASS 双面闪卡：高光闪点 + SCREEN 0.5 + 金色边框 
+PASS 密集镭射：Generated 坐标（退化轴 z=0.5）+ MIX 0.5 
+PASS 双面闪卡卡面 0.97918×1.50918（物体 Z 缩放 1.2）、边框 1.0×1.53 
+PASS 双面闪卡 UV 范围 0.0104..0.9896 / 0.0068..0.9932 
+PASS 圆角半径 = 顶点差（卡面 0.06828、边框 0.0875） 
+ALL PASS
+
+--- node test/pipeline.test.mjs ---
+## 清单
+PASS 最小清单：id / 必填图层 / 默认参数 
+PASS 默认视差 {1.25, 0.5, −0.1}（主体深度按用户要求由 0.4 改为 0.5）、安全区 {1.12, [−0.06, −0.085]} 
+PASS 默认几何 6.3 × 9.45 × 0.045，圆角 0.2 
+PASS 非法 id 被拒 
+PASS 未知图层名被拒 
+PASS 缺主体被拒 
+PASS 非法文字读法被拒 
+PASS 非法几何被拒 
+## 图层登记
+PASS 四张图层尺寸统一为背景尺寸 
+PASS 背景不透明 
+PASS 主体保留真 alpha（透明 + 可见） {"size":[624,936],"transparent_fraction":0.819,"visible_fraction":0.1806}
+PASS 文字：黑底亮字 → 亮度转不透明度、保留原色 
+PASS 线描图：白底墨线（四边是白） {"size":[624,936],"darkest":0,"lightest":255}
+PASS 线描图从主体推导：墨线贴着主体轮廓与内部边缘 墨线 3132，贴近主体 100.0%
+PASS 文字读法 · 黑底亮字（自动识别） 
+PASS 文字读法 · 白底深字（自动识别，反相亮度） 
+PASS 文字读法 · 灰底识别不出来 → 报错 
+PASS 文字读法 · 带 alpha（自动识别） 
+PASS 文字读法 · 白底深字 + 指定颜色 
+PASS 线描图 · 白底墨线原样登记 
+PASS 线描图 · 暗底亮线取反 
+PASS 线描图 · 带 alpha 先合成到白底 
+## 校验
+PASS 尺寸不一致 → 报错 
+PASS 主体是假抠图（画出来的棋盘格）→ 报错 
+PASS 主体几乎没有透明像素（<1%）→ 报错 
+PASS 线描图不是白底墨线 → 报错 
+PASS 线描图整张黑（取反后没有墨线）→ 报错 
+PASS 图太小 → 报错 
+PASS 缺主体 → 报错 
+## 几何与 GLB
+PASS 圆角矩形轮廓：52 个点、逆时针、落在卡面内 
+PASS 三个节点：card（正 / 侧 / 背）、frame（侧边）、gold（金线） 
+PASS 两道环：外圈贴卡边、带宽 0.06、抬高 0.025；金线外框内缩 0.17、带宽 0.018、抬高 0.026 
+PASS GLB 头：magic / 版本 2 / 长度自洽 
+PASS JSON 块 / BIN 块按 4 字节对齐 
+PASS bufferView 全部 4 字节对齐、accessor 数量吻合 
+PASS POSITION accessor 带 min / max 
+PASS 材质名 web_<角色>，extras.role 齐全 
+PASS 根节点 card-root → card / frame / gold 
+PASS 五个 primitive：card 正/侧/背 + frame + gold 
+PASS 正面：z=0、法线朝 +z 
+PASS 背面：z=-thickness、法线朝 -z 
+PASS 侧边：法线水平、位于轮廓上 
+PASS UV = 整卡平面投影（v=0 在图的顶边） 
+PASS 节点平移：frame z=0.025、gold z=0.026 
+PASS 索引为扇形三角化、无越界 
+## 视差
+PASS 正视：su = ((uv-.5)·1.25+.5)·1.12 + offset 
+PASS 转视角：主体与背景反向平移（主体在前、背景更深） 
+PASS 掠射角：除数被 max(|view.z|, .35) 限住 
+PASS 主体图整张都在卡面内（视角 ±0.6 / ±0.3 rad） 
+PASS inside()：采样坐标出界就裁掉 
+PASS 坐标约定：toUp / toDown 互逆（GLB 的 v=0 在顶边 ↔ 视差用的卡面 uv 是 y 向上） 
+## 一条命令
+PASS 示例素材 → 模型目录（退出码 0）   尺寸 624×936 · 视差 {"subjectScale":1.25,"subjectDepth":0.5,"backgroundDepth":-0.1} · 安全区 {"scale":1.12,"offset":[-0.06,-0.085]}
+PASS model.json：尺寸 / 图层名 / 角色 / 视差参数 
+PASS 落盘的 layers/*.png 与流水线输出一致 
+PASS 落盘的 card.glb 可读回，五个 primitive 
+PASS 四张图 + 最小清单 → 模型目录   尺寸 624×936 · 视差 {"subjectScale":1.25,"subjectDepth":0.5,"backgroundDepth":-0.1} · 安全区 {"scale":1.12,"offset":[-0.06,-0.085]}
+PASS 尺寸不一致 → 退出码 1、不产出目录 构建失败：text 是 600×900，背景是 624×936 —— 四张图尺寸必须一致（背景决定成品尺寸）
+PASS 主体是假抠图 → 退出码 1、不产出目录 构建失败：主体 没有真正的透明像素：必须是带 alpha 的抠图，画出来的棋盘格不算透明
+PASS 没有清单 → 退出码 1 
+## 预装模型
+PASS index.json 列出两个预装模型 
+PASS model-sample：model.json + card.glb（5 个 primitive）+ 4 张通过校验的图层 624×936
+PASS mega-diancie：model.json + card.glb（5 个 primitive）+ 4 张通过校验的图层 1248×1744
+PASS 示例水晶与「用示例素材重新构建」逐像素一致（可再生） 
+## PNG / ZIP
+PASS PNG 往返（RGBA）逐像素一致 
+PASS PNG 编码：签名 / IHDR-IDAT-IEND / 每块 CRC 正确（zlib.crc32 核对） 
+PASS PNG 解码：灰度 / 调色板 + tRNS / 16 位灰度 + alpha / RGB 
+PASS 模型 ZIP：card.glb + 4 张图层 + model.json，CRC / 中央目录 / 结尾记录正确 
+## 与 holo-card-studio 的 mega-diancie 对照
+PASS 主体 / 背景 / 文字图层与参考产物逐像素一致 0.000 / 0.000 / 0.000
+PASS 线描图与参考产物一致（推导算法允许细微差别） mean 0.421 max 10
+PASS card.glb 与参考产物逐顶点一致（节点 / 角色 / 位置 / 法线 / 索引） 
+PASS UV：card / frame 与参考一致；gold 按整卡投影（与参考相差 ≤ 0.028） gold UV 最大差 0.0135
+PASS UV：card / frame 的 UV 与参考逐值一致 
+PASS model.json 的几何 / 角色 / 尺寸 / 视差 / 安全区与参考一致 
+ALL PASS（73 项）
+
+--- node test/gif.test.mjs ---
+PASS 文件头 GIF89a、逻辑屏幕尺寸、结尾标记 
+PASS 三帧、每帧全幅、循环标记（NETSCAPE2.0，0 = 无限） 
+PASS 延时 67 ms → 7 百分秒；不透明帧没有透明标志 7,7,7
+PASS LZW 解码结果 = 编码时的调色板索引（逐像素） 
+PASS 透明：alpha < 128 的像素全部落在透明色位（索引 0），GCE 标了透明 + 处置方式 2 
+PASS 透明：局部调色板里索引 0 是透明色位，不透明像素用索引 ≥ 1 
+PASS 随机颜色帧（6 万像素）：LZW 往返逐像素一致（含码宽增长与清除码） 解码 60000 像素，调色板 256 色，最小码宽 8，平均颜色误差 10.3
+PASS 渐变 + 噪点：256 色调色板的平均颜色误差 < 7/255 平均误差 6.42，调色板 256 色
+ALL PASS（8 项）
+
+--- node test/with-browser.mjs test/smoke.mjs test/capture_truth.mjs test/capture_probes.mjs test/capture_bandflip.mjs test/ui_upload.mjs test/capture_site.mjs test/model_render.mjs test/preview_angle.mjs test/mobile.mjs test/gif_export.mjs ---
+WebGL: ANGLE (Intel, Intel(R) UHD Graphics 630 (0x00009BC5) Direct3D11 vs_5_0 ps_5_0, D3D11)
+
+=== test/smoke.mjs ===
+info {"a":"Claude · 内置","b":"DeepSeek · 内置","effect":"twin","w":720,"h":1080,"stats":"A Claude · 内置 · B DeepSeek · 内置","gl":"ANGLE (Intel, Intel(R) UHD Graphics 630 (0x00009BC5) Direct3D11 vs_5_0 ps_5_0, D3D11)"}
+PASS slots loaded A Claude · 内置 · B DeepSeek · 内置
+PASS canvas size fixed 
+PASS render not black mean=131.3
+PASS no page errors 
+ALL PASS
+
+=== test/capture_truth.mjs ===
+双面闪卡 front truth: mean|Δ|=0.455/255 max=219 >8:0.27% >32:0.01% | 行/列带均值 mean=0.064 max=0.852 | 整卡平均色差=0.089
+PASS 双面闪卡 front truth mean<=3 & >32<=1% mean=0.455 >32=0.01%
+双面闪卡 persp truth: mean|Δ|=0.236/255 max=199 >8:0.30% >32:0.04% | 行/列带均值 mean=0.000 max=0.000 | 整卡平均色差=0.000
+PASS 双面闪卡 persp truth mean<=3 & >32<=1% mean=0.236 >32=0.04%
+双面闪卡 front reference: mean|Δ|=1.215/255 max=150 >8:0.54% >32:0.13% | 行/列带均值 mean=1.308 max=6.046 | 整卡平均色差=1.862
+PASS 双面闪卡 front reference mean<=6 mean=1.215
+双面闪卡 persp reference: mean|Δ|=0.909/255 max=183 >8:1.15% >32:0.07% | 行/列带均值 mean=0.000 max=0.000 | 整卡平均色差=0.000
+PASS 双面闪卡 persp reference mean<=6 mean=0.909
+密集镭射 front truth: mean|Δ|=4.313/255 max=135 >8:12.93% >32:3.27% | 行/列带均值 mean=3.136 max=28.767 | 整卡平均色差=2.885
+PASS 密集镭射 front truth 整卡平均色差<=3 & 逐像素mean<=6 & 行/列带均值mean<=6（细纹理不可复现，见注释） cardMax=2.885 mean=4.313 profileMean=3.136
+密集镭射 persp truth: mean|Δ|=0.209/255 max=67 >8:0.24% >32:0.00% | 行/列带均值 mean=0.000 max=0.000 | 整卡平均色差=0.000
+PASS 密集镭射 persp truth mean<=3 & >32<=1% mean=0.209 >32=0.00%
+密集镭射 front reference: mean|Δ|=5.693/255 max=158 >8:17.16% >32:4.30% | 行/列带均值 mean=3.653 max=28.234 | 整卡平均色差=2.612
+PASS 密集镭射 front reference mean<=6 mean=5.693
+密集镭射 persp reference: mean|Δ|=0.509/255 max=82 >8:0.17% >32:0.02% | 行/列带均值 mean=0.000 max=0.000 | 整卡平均色差=0.000
+PASS 密集镭射 persp reference mean<=6 mean=0.509
+玻璃碎片镭射 front truth: mean|Δ|=1.454/255 max=232 >8:4.04% >32:0.44% | 行/列带均值 mean=0.797 max=1.690 | 整卡平均色差=0.852
+PASS 玻璃碎片镭射 front truth mean<=3 & >32<=1% mean=1.454 >32=0.44%
+玻璃碎片镭射 persp truth: mean|Δ|=0.421/255 max=255 >8:1.15% >32:0.03% | 行/列带均值 mean=0.000 max=0.000 | 整卡平均色差=0.000
+PASS 玻璃碎片镭射 persp truth mean<=3 & >32<=1% mean=0.421 >32=0.03%
+玻璃碎片镭射 front reference: mean|Δ|=4.474/255 max=161 >8:14.70% >32:1.38% | 行/列带均值 mean=3.918 max=8.397 | 整卡平均色差=5.863
+PASS 玻璃碎片镭射 front reference mean<=6 mean=4.474
+玻璃碎片镭射 persp reference: mean|Δ|=1.151/255 max=160 >8:2.23% >32:0.39% | 行/列带均值 mean=0.000 max=0.000 | 整卡平均色差=0.000
+PASS 玻璃碎片镭射 persp reference mean<=6 mean=1.151
+PASS no page errors 
+ALL PASS
+
+=== test/capture_probes.mjs ===
+双面闪卡 探针2 沃罗诺伊纹理.Distance: n=237 mean|Δ|=0.00096 max=0.00242
+PASS 双面闪卡 探针2 沃罗诺伊纹理.Distance max<=0.008 
+双面闪卡 探针3 颜色渐变.002.Color: n=237 mean|Δ|=0.00149 max=0.00378
+PASS 双面闪卡 探针3 颜色渐变.002.Color max<=0.008 
+双面闪卡 探针4 颜色渐变.003.Color: n=237 mean|Δ|=0.00071 max=0.00514
+PASS 双面闪卡 探针4 颜色渐变.003.Color max<=0.008 
+双面闪卡 探针5 颜色渐变.001.Color: n=237 mean|Δ|=0.00147 max=0.00179
+PASS 双面闪卡 探针5 颜色渐变.001.Color max<=0.008 
+双面闪卡 探针6 颜色渐变.Color: n=237 mean|Δ|=0.00061 max=0.00075
+PASS 双面闪卡 探针6 颜色渐变.Color max<=0.008 
+玻璃碎片镭射 探针5 沃罗诺伊纹理.Color: n=237 mean|Δ|=0.00092 max=0.00288
+PASS 玻璃碎片镭射 探针5 沃罗诺伊纹理.Color max<=0.01 
+玻璃碎片镭射 探针6 沃罗诺伊纹理.001.Distance: n=237 mean|Δ|=0.00082 max=0.00273
+PASS 玻璃碎片镭射 探针6 沃罗诺伊纹理.001.Distance max<=0.01 
+玻璃碎片镭射 探针7 运算.002.Value: n=237 mean|Δ|=0.00150 max=0.00602
+PASS 玻璃碎片镭射 探针7 运算.002.Value max<=0.01 
+玻璃碎片镭射 探针2 混合.004.Result: n=237 mean|Δ|=0.00020 max=0.00332
+PASS 玻璃碎片镭射 探针2 混合.004.Result max<=0.02 
+玻璃碎片镭射 探针4 运算.003.Value: n=237 mean|Δ|=0.00122 max=0.00677
+PASS 玻璃碎片镭射 探针4 运算.003.Value max<=0.01 
+玻璃碎片镭射 探针3 色相/饱和度/明度.Color: n=237 mean|Δ|=0.00075 max=0.00266
+PASS 玻璃碎片镭射 探针3 色相/饱和度/明度.Color max<=0.012 
+密集镭射 探针7 前三倍频程距离和（Detail=2 行探针）: n=648 mean|Δ|=0.00125 max=0.00283
+PASS 密集镭射 探针7 前三倍频程距离和（Detail=2 行探针） max<=0.004 
+密集镭射 探针2 沃罗诺伊纹理.Distance: n=237 mean|Δ|=0.01125 max=0.06161
+PASS 密集镭射 探针2 沃罗诺伊纹理.Distance max<=0.09 mean<=0.02 
+密集镭射 探针3 颜色渐变.003.Color: n=237 mean|Δ|=0.01417 max=0.08246
+PASS 密集镭射 探针3 颜色渐变.003.Color max<=0.2 
+密集镭射 探针4 颜色渐变.002.Color: n=237 mean|Δ|=0.02143 max=0.52387
+PASS 密集镭射 探针4 颜色渐变.002.Color max<=0.7 
+密集镭射 探针5 颜色渐变.Color: n=237 mean|Δ|=0.00000 max=0.00000
+PASS 密集镭射 探针5 颜色渐变.Color max<=0.002 
+密集镭射 探针6 颜色渐变.001.Color: n=237 mean|Δ|=0.00000 max=0.00000
+PASS 密集镭射 探针6 颜色渐变.001.Color max<=0.002 
+PASS no page errors 
+ALL PASS
+
+=== test/capture_bandflip.mjs ===
+twin yaw=-0.30: A 0.0%  过渡 0.0%  B 100.0%  过渡带重心 x=-1px（环带 0.327–0.804）
+twin yaw=-0.15: A 0.0%  过渡 16.2%  B 83.8%  过渡带重心 x=88px（环带 0.327–0.804）
+twin yaw=0.00: A 17.4%  过渡 34.3%  B 48.3%  过渡带重心 x=201px（环带 0.327–0.804）
+twin yaw=0.15: A 58.9%  过渡 29.1%  B 12.1%  过渡带重心 x=377px（环带 0.327–0.804）
+twin yaw=0.30: A 94.4%  过渡 5.4%  B 0.2%  过渡带重心 x=469px（环带 0.327–0.804）
+PASS twin 双卡：过渡像素的相位全部落在环带区间内（6900000 像素 × 15 视角，违规 0） 
+PASS twin 双卡：环带随视角扫过卡面（两端视角的 A/B 占比明显不同） yaw -0.3: A 0% / yaw 0.3: A 94%
+dense yaw=-0.30: A 0.0%  过渡 7.3%  B 92.7%  过渡带重心 x=64px（环带 0.327–0.592）
+dense yaw=-0.15: A 9.5%  过渡 29.8%  B 60.8%  过渡带重心 x=160px（环带 0.327–0.592）
+dense yaw=0.00: A 49.9%  过渡 31.4%  B 18.6%  过渡带重心 x=347px（环带 0.327–0.592）
+dense yaw=0.15: A 92.8%  过渡 6.8%  B 0.4%  过渡带重心 x=463px（环带 0.327–0.592）
+dense yaw=0.30: A 100.0%  过渡 0.0%  B 0.0%  过渡带重心 x=-1px（环带 0.327–0.592）
+PASS dense 双卡：过渡像素的相位全部落在环带区间内（6900000 像素 × 15 视角，违规 0） 
+PASS dense 双卡：环带随视角扫过卡面（两端视角的 A/B 占比明显不同） yaw -0.3: A 0% / yaw 0.3: A 100%
+PASS twin 单卡：maskB 恒为 0 max=0
+PASS twin 单卡：镭射为 0 的像素在 yaw 0 / 0.4 下颜色一致 n=342881 maxd=1
+PASS dense 单卡：maskB 恒为 0 max=0
+PASS dense 单卡：镭射为 0 的像素在 yaw 0 / 0.4 下颜色一致 n=56471 maxd=1
+PASS no page errors 
+ALL PASS
+
+=== test/ui_upload.mjs ===
+PASS 初始无图：占位提示 + 下载禁用 {"a":"（未设置）","b":"（未设置 = 同图片 A）"}
+PASS 点击内置素材载入 A+B A Claude · 内置 · B DeepSeek · 内置
+PASS 缩略图角标 A/B 与高亮 {"active":["Claude"],"tagA":["Claude"],"tagB":["DeepSeek"]}
+PASS 渲染非黑 mean=93.5
+PASS 槽位选择只换 B {"a":"Claude · 内置","b":"Gemini · 内置"}
+PASS 上传图片 A GPT.png · 上传
+PASS 上传图片 B Kimi.png · 上传
+PASS 上传后仍可渲染 mean=101.6
+PASS 清除 B = 同图片 A （未设置 = 同图片 A）
+PASS 单卡：槽位 B 隐藏、标题改为「图片」、玻璃碎片可选 {"aTitle":"图片","stats":"图片 GPT.png · 上传"}
+PASS 单卡：点击素材只载入图片（不配对 B、不显示 B 角标） {"a":"Kimi · 内置","b":"（未设置 = 同图片 A）"}
+PASS 单卡 + 玻璃碎片：发光默认 10、量程 20、渲染非黑 {"effect":"glass","emission":10,"max":20,"mean":80.9}
+PASS 切回双卡：槽位 B 回来、玻璃碎片不可选、效果回落到彩虹镭射 {"effect":"twin","aTitle":"图片 A"}
+PASS no page errors 
+ALL PASS
+
+=== test/capture_site.mjs ===
+PASS 浅色默认（无 .dark） {"dark":false,"stored":"light"}
+PASS 版本徽章 === 页脚版本 v0.6.0
+PASS 标题「镭射卡生成器」+ <title> 同步 镭射卡生成器 · HoloCard
+PASS 页脚署名 开发者:Veyr 开发者:Veyr
+PASS 页面不出现 blend 字样 
+PASS 效果参数下没有介绍文字 
+PASS 奶油乳胶 token 已加载（--radius 1rem、--neu-raised） radius=1rem
+PASS 无横向溢出 overflowX=0
+PASS 默认效果 彩虹镭射 / 发光 4.5 / 2D {"effect":"twin","emission":"4.5","view":"2d","stat":"效果 彩虹镭射"}
+saved site_2d_twin_light.png
+PASS 点击切换 → 深色 + 持久化 
+saved site_2d_twin_dark.png
+PASS D 键 → 浅色 
+PASS 刷新后仍为深色（持久化） 
+PASS 切换到 密集镭射：发光默认回到 2.0 {"effect":"dense","emission":"2","stat":"效果 密集镭射"}
+saved site_2d_dense_light.png
+saved site_2d_dense_transparent.png
+PASS 下载 PNG：1620×2880 holo-Claude-dense-dark.png 1620x2880 7154KB
+PASS 导出后画布恢复预览尺寸 1020×715（导出前 1020×715）
+PASS 3D 视图渲染非黑 mean=75.9
+PASS 拖拽改变视角 moved=5.678
+saved site_3d_dense_light.png
+PASS 重置视角回到默认 [-1.961,0.654,6.531]
+PASS 自动旋转开关生效 
+PASS 切回 2D 预览 
+PASS 单卡：槽位 B 隐藏、玻璃碎片可选 
+PASS 单卡 + 玻璃碎片：发光默认 10 {"effect":"glass","emission":"10"}
+PASS 单卡 + 玻璃碎片：底图亮度滑杆默认 0.5、量程 0–2 
+PASS 底图亮度 0（.blend 原样）明显更暗 mean 56.9 < 79.1
+saved site_2d_single_glass_light.png
+saved site_3d_single_glass_light.png
+saved site_2d_single_twin_light.png
+PASS no page errors 
+ALL PASS
+
+=== test/model_render.mjs ===
+PASS 全息卡片：只显示模型 / 参数面板 
+PASS 预装模型：两个入口（示例水晶 / 超级蒂安希），当前选中示例水晶 model-sample*,mega-diancie
+PASS 预装模型载入 → 直接读 model.json + card.glb + layers 全息卡片 · 无特效 | 画布 640×960 | 图层 624×936 · 4 张
+PASS 特效下拉：7 个预置；无特效时统计显示「全息卡片 · 无特效」 none,classic-holo,pink-diamond,emerald-aurora,antique-gold,ice-crystal,nebula
+PASS 滑杆初值：描金边 1.8 / 扫光 1.2 / 闪点 1 / 辉光 1；视差 1.25 / 0.5 / −0.1，安全区 1.12 / −0.06 / −0.085 0,1.8,1.2,1,1,0.5,-0.1,1.25,-0.06,-0.085
+PASS 无 GL 错误 glError=0
+PASS 顶栏左上角有返回主页按钮（相对路径 ../，子路径安全） {"href":"../","label":"返回主页"}
+PASS 下载模型：ZIP 含 card.glb + 4 张图层 + model.json，CRC 正确、与预装模型一致 183640 字节
+  yaw     0 pitch     0：主体位移 0.0000, 0.0000 uv（公式 0.0000, 0.0000）；背景位移 0.0000, 0.0000 uv（公式 0.0000, 0.0000）
+  yaw  -0.5 pitch     0：主体位移 0.0306, -0.0000 uv（公式 0.0306, 0.0000）；背景位移 -0.0077, 0.0001 uv（公式 -0.0076, 0.0000）
+  yaw   0.5 pitch     0：主体位移 -0.0306, -0.0000 uv（公式 -0.0306, 0.0000）；背景位移 0.0077, -0.0000 uv（公式 0.0076, 0.0000）
+  yaw     0 pitch  0.25：主体位移 0.0000, 0.0143 uv（公式 0.0000, 0.0143）；背景位移 -0.0001, -0.0035 uv（公式 0.0000, -0.0036）
+  yaw  0.35 pitch  -0.2：主体位移 -0.0205, -0.0121 uv（公式 -0.0204, -0.0121）；背景位移 0.0050, 0.0031 uv（公式 0.0051, 0.0030）
+  yaw -0.25 pitch   0.3：主体位移 0.0143, 0.0179 uv（公式 0.0143, 0.0179）；背景位移 -0.0036, -0.0045 uv（公式 -0.0036, -0.0045）
+PASS 主体遮罩：逐像素等于「主体图在 su 处采样 × inside(su)」（不露边） max|Δ| 0.0061（6 个视角，主体缩放 1.0）
+PASS 文字遮罩：逐像素等于「文字图在原始 uv 处采样」 max|Δ| 0.0055
+PASS 背景：逐像素等于「背景图在 bu 处采样」 max|Δ| 0.0052
+PASS 线描图：用 su 采样并被主体 alpha 遮住 max|Δ| 0.0067
+PASS 转动视角：主体重心位移 = 视差公式（主体前移） 最大偏差 0.00002 uv；yaw=0.5 时 -0.0306（公式 -0.0306）
+PASS 转动视角：背景特征位移 = 视差公式（背景反向、读作更深） 最大偏差 0.00015 uv；yaw=0.5 时 0.0077（公式 0.0076）
+PASS 主体相对背景平移（两者位移方向相反） 
+PASS 文字不动：各视角文字重心不变 最大位移 0.00e+0 uv
+PASS 主体不出界：卡面边缘一圈没有主体像素、没有像素被裁掉 边缘最大 alpha 0.0000，被裁像素 0
+PASS 合成：转动视角画面变化，文字覆盖处颜色不变且等于文字图 整卡平均变化 5.49/255；文字像素 15688，两视角最大差 0，与文字图最大差 0
+PASS 七个预置都能编译并渲染，无 GL 错误 none 91 · classic-holo 102 · pink-diamond 110 · emerald-aurora 100 · antique-gold 94 · ice-crystal 111 · nebula 99
+PASS 特效强度 0 = 无特效（逐像素一致） max 0
+PASS 经典镭射：叠加后画面变化 整卡平均变化 12.87/255
+PASS 描金边：逐像素等于「线描墨线 × 主体 alpha × 扫光」，主体之外不漏 max|Δ| 0.0289，主体外 0 像素
+PASS 描金边：光带扫到主体时轮廓发亮（带外不亮） 扫到：max 1.00、亮像素 848；带外：max 0.009、亮像素 0
+PASS 扫光：逐像素等于 pow(max(0, sin(相位)), 锐度) max|Δ| 0.0048
+PASS 「描金边」滑杆：0 时轮廓不发光，越大越亮 0→1.8 最大差 83（整卡 0.07），1.8→3 最大差 39（亮部已接近饱和）
+PASS 滑杆「主体深度」0.5 → 0.8：主体位移随之变大 实测 -0.0490（公式 -0.0489）
+PASS 滑杆「背景深度」−0.1 → −0.3：背景位移变成 3 倍 实测 0.0229（公式 0.0229）
+PASS 滑杆「主体缩放」1.25 → 1.75：主体面积按 1/缩放² 缩小 面积比 0.510（公式 0.510）
+PASS 「重置参数」：滑杆回到默认值 0,1.8,1.2,1,1,0.5,-0.1,1.25,-0.06,-0.085
+PASS 超级蒂安希：1248×1744，参数取自它的 model.json 全息卡片 · 经典镭射 | 画布 640×960 | 图层 1248×1744 · 4 张
+PASS 超级蒂安希 + 经典镭射：渲染非黑、随视角变化、无 GL 错误 mean 196.8 / 195.8
+PASS 超级蒂安希：主体随视角平移（按它自己的视差参数） 实测 -0.0237（公式 -0.0237）
+PASS 3D 视图：模型 + 特效渲染非黑、无 GL 错误 mean=109.8 {"w":1020,"h":715,"err":0,"model":true,"fx":"classic-holo"}
+PASS 2D → 3D：特效参数带进 3D 渲染器（3D 画面与无特效不同） 3D 特效 classic-holo，与无特效的平均差 5.67/255
+PASS 未载入：提示选预装模型或上传 请选择预装模型，或上传背景、主体、文字三张图
+PASS 上传一张：预装模型卸掉、提示还缺主体与文字 请上传主体、文字（线描图可不传）
+PASS 上传三张 → 自动构建（文字自动识别为黑底亮字） 文字读法：黑底亮字（亮度转不透明度）；线描图：从主体轮廓与内部边缘推导
+PASS 上传线描图 → 改用输入图像 文字读法：黑底亮字（亮度转不透明度）；线描图：来自输入图像
+PASS 尺寸不一致 → 报错、不产出模型 构建失败：text 是 600×900，背景是 624×936 —— 四张图尺寸必须一致（背景决定成品尺寸）
+PASS 主体是假抠图 → 报错、不产出模型 构建失败：主体 没有真正的透明像素：必须是带 alpha 的抠图，画出来的棋盘格不算透明
+PASS 切回双卡切换：模型卸载、镭射卡正常渲染 mean=92.2
+PASS 再切到全息卡片：已构建的模型重新装上 全息卡片 · 经典镭射 | 画布 1020×715 | 图层 624×936 · 4 张
+PASS 3D 下的双卡 → 直接点全息卡片（未载入模型）：3D 画布收起、只剩提示 {"before":{"view3d":true,"preview":false,"ph":"","active":true},"after":{"view3d":false,"preview":false,"ph":"请上传背景、主体、文字（线描图可不传）","active":false}}
+PASS 随后载入预装模型：3D 画布重新出现 {"view3d":true,"preview":false,"ph":"","active":true}
+PASS 3D 下从双卡切回全息卡片：特效参数跟着带过去 classic-holo
+PASS 3D 自动旋转按真实时间走（10 秒 ≈ 66°，按帧走只有 ≈ 23°） 实测 72.0°
+PASS no page errors 
+ALL PASS
+
+=== test/preview_angle.mjs ===
+PASS 自动摆动：yaw 始终在露脸区间 [−0.41, −0.19]，pitch 在 [−0.04, 0.10] yaw -0.377 ~ -0.200，pitch -0.007 ~ 0.090
+PASS 固定角度：停在露脸角度（yaw −0.30 / pitch 0.03） {"yaw":-0.3005429797865555,"pitch":0.029735833624363554}
+PASS 双卡：摆动两端角色完整露出（环带没有压在中央；正视时正压在身上） 中央被环带烧白：yaw −0.4 0.0%，yaw −0.2 0.1%，正视 39.3%（画面本身的白 18.8%）
+PASS 双卡：摆动两端都显示图片 A（不被切成 A/B 两半） 图片 A 占比：yaw −0.4 100%，yaw −0.2 100%，正视 56%
+PASS 单卡：摆动两端角色完整露出（环带没有压在中央；正视时正压在身上） 中央被环带烧白：yaw −0.4 0.0%，yaw −0.2 0.4%，正视 34.0%（画面本身的白 12.6%）
+PASS 跟随鼠标：光标在左 / 右时分别显示图片 A / 图片 B（双卡换图仍可用） 光标在左 yaw -0.40 → A 100%；光标在右 yaw 0.40 → A 0%
+PASS no page errors 
+ALL PASS
+
+=== test/mobile.mjs ===
+PASS 无横向溢出 scrollWidth 390 ≤ 390
+PASS 单列：预览在上、控件在下；预览区高度足够 预览 62–507，控件从 519 起，画布区 366×354
+PASS 画布按设备像素比渲染 728×704
+PASS 预览吸顶：页面滚动后预览仍在视口顶部，控件从它下面滑过 scrollY 500，预览 top 0，控件 top 19
+PASS 滚到底：最后一个按钮在视口内、没有被吸顶的预览挡住 {"bottom":772,"vh":844}
+PASS 触摸拖动让卡片倾斜（指针事件生效） tYaw 0.37
+PASS 松手后回到自动摆动 inside false
+PASS 全屏预览：输出区铺满视口、出现退出按钮 {"top":0,"bottom":844,"left":0,"right":390,"w":390,"h":844}
+PASS 退出全屏：恢复单列布局 {"top":62,"bottom":507,"left":12,"right":378,"w":366,"h":445}
+PASS 全息卡片：预装模型载入、渲染非黑、布局不溢出 mean 79.9，scrollWidth 390
+PASS 3D 视图：单指拖动旋转、渲染非黑 方位角 -0.29 → -1.64，mean 63.2
+PASS no page errors 
+ALL PASS
+
+=== test/gif_export.mjs ===
+PASS GIF89a、360×640、24 帧（12 fps × 2 秒）、循环播放 2429 KB
+PASS 每帧全幅、延时 8 百分秒（≈12 fps）、不透明帧没有透明标志 
+PASS 浏览器能解码：尺寸一致、画面非黑 mean 158.6，不透明 100%
+PASS 画面在动：第 0 帧与第 6 帧（摆到另一侧）不同 99% 像素不同
+PASS 导出后画布尺寸与背景恢复、无 GL 错误 1020×715 dark
+PASS 透明背景：GCE 标了透明 + 处置方式 2；解码后四角是透明的 不透明 67%
+PASS 3D 工具条有「导出 GIF」按钮，点击打开对话框 
+PASS 点「导出」：完成后显示帧数与体积 已导出 24 帧 · 1.7 MB
+PASS 点「取消」：对话框关闭 
+PASS 全息卡片 + 经典镭射：自动旋转导出 24 帧、可解码、非黑 507 KB，mean 84.0
+PASS no page errors 
+ALL PASS
