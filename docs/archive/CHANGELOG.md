@@ -5,6 +5,37 @@
 
 ---
 
+## v0.6.0 — 3D 模式导出 GIF（左右摆动 / 自动旋转）
+
+- **时间点**：2026-12-10 10:13 (+0800)
+- **变更文档（回溯点）**：[`docs/archive/version/v0-6-0.md`](version/v0-6-0.md)
+  - 含：改动原因 / 改动方案 / 最终改动方案 / 改动结果 / 遗留事项 / 风险点
+- **改动摘要**：按用户要求，3D 工具条加「导出 GIF」：对话框选动作（左右摆动 / 自动旋转）、背景（深灰 / 浅色 / 透明）、尺寸（360×640 / 540×960 / 720×1280）、
+  帧率（12 / 15 / 20）、时长（2 / 3 / 4 秒），显示进度，导出循环播放的 GIF。编码器 `js/gif.js` 为本项目自写（GIF89a，中位切分调色板 + k-means 精修 + LZW + 有序抖动），零依赖。
+  版本 → v0.6.0（中版本）。全量 281 项全过。
+
+### 回溯点文件路径
+
+| 类别 | 路径 |
+|---|---|
+| 编码器 / 3D | `js/gif.js`、`js/view3d.js` |
+| 页面 / 交互 | `index.html`、`css/style.css`、`js/app.js` |
+| 测试 | `test/gif.test.mjs`、`test/gif_export.mjs`、`test/giflib.mjs`、`docs/analysis/test_v0-6-0.log` |
+| 说明 | `README.md`、`docs/archive/version/v0-6-0.md`、`docs/archive/CHANGELOG.md` |
+
+### git commit 信息（本版本 commit 位置总结）
+
+| 序 | 类型 | 短哈希 | 完整哈希 | 说明 |
+|---|---|---|---|---|
+| H1 | code | `4a72848` | `4a72848064c8607d8de41f4aa797ec8b327504d2` | feat: v0.6.0 3D 模式导出 GIF（左右摆动 / 自动旋转） |
+| H2 | docs | （H3 回填） | （H3 回填） | docs: v0.6.0 变更文档 + 开发者日志（六回溯点齐全） |
+
+> 验证结论：`node test/validate.mjs` → ALL PASS（40 项）；`node test/pipeline.test.mjs` → ALL PASS（73 项）；`node test/gif.test.mjs` → ALL PASS（8 项）；
+> `node test/with-browser.mjs test/smoke.mjs test/capture_truth.mjs test/capture_probes.mjs test/capture_bandflip.mjs test/ui_upload.mjs test/capture_site.mjs test/model_render.mjs test/preview_angle.mjs test/mobile.mjs test/gif_export.mjs` → 全部 ALL PASS（160 项，真实 GPU）。
+> 完整日志见 `docs/analysis/test_v0-6-0.log`。
+
+---
+
 ## v0.5.0 — 顶栏返回主页按钮 + 修复 3D 视图下全息卡片特效丢失
 
 - **时间点**：2026-12-10 09:49 (+0800)
