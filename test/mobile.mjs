@@ -62,7 +62,7 @@ await touch("touchStart", 80, y);
 await touch("touchMove", 330, y);
 await sleep(900);
 let t = JSON.parse(await layout());
-check("自动摆动：手指拖动不起作用（锁定）", !t.dragging && Math.abs(t.yaw) <= 0.11, `yaw ${t.yaw.toFixed(2)}`);
+check("自动摆动：手指拖动不起作用（锁定）", !t.dragging && Math.abs(t.yaw) <= 0.26, `yaw ${t.yaw.toFixed(2)}`);
 await touch("touchEnd", 330, y);
 await sway("fixed");
 await sleep(600);

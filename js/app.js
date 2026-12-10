@@ -9,7 +9,7 @@ import { GifWriter, gifPose } from "./gif.js";
   const core = window.HoloCore;
   const MODEL_FX = window.HoloModelFx;
   const { HoloRenderer, orthoView, eyeFromAngles } = window.HoloRender;
-  const VERSION = "v0.9.0";
+  const VERSION = "v0.9.1";
   const THEME_KEY = "holocard-theme";
 
   // 内置素材（assets/presets/）。点击缩略图 = 载入图片 A，图片 B 取下一张（Claude → DeepSeek，与两个 .blend 的默认配对一致）
@@ -35,7 +35,7 @@ import { GifWriter, gifPose } from "./gif.js";
   // 2D 预览的默认视角：正视 —— 镭射环带在卡面中间。自动摆动在正视附近小幅摆动（锁定，不能手动控制）；
   // 「固定视角」下可以按住左键拖动，松手后停在最后的位置。
   const VIEW_HOME = { yaw: 0, pitch: 0 };
-  const VIEW_SWAY = { yaw: 0.1, pitch: 0.06 };
+  const VIEW_SWAY = { yaw: 0.25, pitch: 0.1 };
 
   const $ = (id) => document.getElementById(id);
   const state = {

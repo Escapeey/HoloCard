@@ -27,7 +27,7 @@ const range = await c.eval(`(async () => {
   return JSON.stringify({ y0, y1, p0, p1 });
 })()`);
 const r = JSON.parse(range);
-check("自动摆动：yaw 在正视附近 [−0.11, 0.11]，pitch 在 [−0.07, 0.07]", r.y0 >= -0.11 && r.y1 <= 0.11 && r.p0 >= -0.07 && r.p1 <= 0.07, `yaw ${r.y0.toFixed(3)} ~ ${r.y1.toFixed(3)}，pitch ${r.p0.toFixed(3)} ~ ${r.p1.toFixed(3)}`);
+check("自动摆动：yaw 在正视附近 [−0.26, 0.26]，pitch 在 [−0.11, 0.11]", r.y0 >= -0.26 && r.y1 <= 0.26 && r.p0 >= -0.11 && r.p1 <= 0.11, `yaw ${r.y0.toFixed(3)} ~ ${r.y1.toFixed(3)}，pitch ${r.p0.toFixed(3)} ~ ${r.p1.toFixed(3)}`);
 
 // 2) 固定视角：停在正视
 await c.eval(`(() => { const e = document.getElementById('sway'); e.value = 'fixed'; e.dispatchEvent(new Event('change', { bubbles: true })); })()`);
@@ -76,7 +76,7 @@ const drag = (x) => c.eval(`(async () => {
 })()`);
 await c.eval(`__sway('auto')`);
 const au = JSON.parse(await drag(0.95));
-check("自动摆动：锁定，左键拖动不起作用（不被鼠标带跑）", !au.dragging && au.during >= -0.11 && au.during <= 0.11 && au.after >= -0.11 && au.after <= 0.11, `拖动中 ${au.during.toFixed(2)}，松手后 ${au.after.toFixed(2)}`);
+check("自动摆动：锁定，左键拖动不起作用（不被鼠标带跑）", !au.dragging && au.during >= -0.26 && au.during <= 0.26 && au.after >= -0.26 && au.after <= 0.26, `拖动中 ${au.during.toFixed(2)}，松手后 ${au.after.toFixed(2)}`);
 await c.eval(`__sway('fixed')`);
 const fx = JSON.parse(await drag(0.05));
 check("固定视角：按住左键拖动时卡片跟着指针走；松手后停在最后的位置（不回弹）", fx.dragging && fx.during < -0.4 && fx.released && fx.after < -0.4, `拖动中 ${fx.during.toFixed(2)}，松手后 ${fx.after.toFixed(2)}`);
