@@ -138,6 +138,43 @@ await c.eval(`document.getElementById('resetViewBtn').click()`);
 await sleep(500);
 const cam2 = JSON.parse(await c.eval(`JSON.stringify(HoloApp.viewer.camera.position.toArray())`));
 check("重置视角回到默认", Math.hypot(cam2[0] - cam0[0], cam2[1] - cam0[1], cam2[2] - cam0[2]) < 0.05, JSON.stringify(cam2.map((v) => +v.toFixed(3))));
+// 右键平移：卡片连同特效整体在屏幕上平移（像素逐一对应），相机不动；之后旋转仍然绕卡片中心
+const grab3d = () => c.eval(`(() => { const v = HoloApp.viewer, r = v.renderer; v._renderOnce(); const p = r.readPixels(); let s = ""; for (let i = 0; i < p.length; i += 0x8000) s += String.fromCharCode.apply(null, p.subarray(i, i + 0x8000)); return btoa(s); })()`);
+const center3d = () => c.eval(`(() => { const v = HoloApp.viewer, cam = v.camera, W = v.canvas.width, H = v.canvas.height; cam.updateMatrixWorld(true); const e = cam.projectionMatrix.clone().multiply(cam.matrixWorldInverse).elements, w = e[15]; return JSON.stringify({ x: (e[12] / w * 0.5 + 0.5) * W, y: (1 - (e[13] / w * 0.5 + 0.5)) * H, W, H, target: v.controls.target.toArray(), pan: [v.pan.x, v.pan.y], cam: cam.position.toArray() }); })()`);
+await c.eval(`HoloApp.viewer.setActive(false)`); // 停掉渲染循环，逐帧比较
+const panA = Buffer.from(await grab3d(), "base64");
+const pc0 = JSON.parse(await center3d());
+await c.send("Input.dispatchMouseEvent", { type: "mousePressed", x: box[0], y: box[1], button: "right", buttons: 2, clickCount: 1 });
+for (let i = 1; i <= 6; i++) { await c.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: box[0] + i * 10, y: box[1] + i * 4, button: "right", buttons: 2 }); await sleep(30); }
+await c.send("Input.dispatchMouseEvent", { type: "mouseReleased", x: box[0] + 60, y: box[1] + 24, button: "right", buttons: 0, clickCount: 1 });
+await sleep(200);
+const panB = Buffer.from(await grab3d(), "base64");
+const pc1 = JSON.parse(await center3d());
+{
+  const dx = Math.round(pc1.pan[0]), dy = Math.round(pc1.pan[1]), { W, H } = pc1;
+  let bad = 0, n = 0;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const xx = x + dx, yy = y + dy;
+    if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue;
+    const a = ((H - 1 - y) * W + x) * 4, b = ((H - 1 - yy) * W + xx) * 4;
+    n++;
+    if (Math.abs(panA[a] - panB[b]) + Math.abs(panA[a + 1] - panB[b + 1]) + Math.abs(panA[a + 2] - panB[b + 2]) > 3) bad++;
+  }
+  const camSame = Math.hypot(pc1.cam[0] - pc0.cam[0], pc1.cam[1] - pc0.cam[1], pc1.cam[2] - pc0.cam[2]) < 1e-6;
+  check("右键平移：卡片连同特效整体平移（平移前后像素逐一对应），相机不动", dx === 60 && dy === 24 && camSame && bad === 0 && n > 100000, `平移 (${dx}, ${dy}) 像素，比较 ${n} 像素，不一致 ${bad}`);
+  check("平移后卡片中心在屏幕上的位置 = 画布中心 + 平移量", Math.abs(pc1.x - (pc1.W / 2 + dx)) < 1 && Math.abs(pc1.y - (pc1.H / 2 + dy)) < 1 && pc1.target.join() === "0,0,0", `中心 (${pc1.x.toFixed(1)}, ${pc1.y.toFixed(1)})，画布中心 (${pc1.W / 2}, ${pc1.H / 2})`);
+}
+await c.eval(`HoloApp.viewer.setActive(true)`);
+await c.send("Input.dispatchMouseEvent", { type: "mousePressed", x: box[0], y: box[1], button: "left", clickCount: 1 });
+for (let i = 1; i <= 6; i++) { await c.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: box[0] + i * 10, y: box[1] + i * 3, button: "left", buttons: 1 }); await sleep(30); }
+await c.send("Input.dispatchMouseEvent", { type: "mouseReleased", x: box[0] + 60, y: box[1] + 18, button: "left", clickCount: 1 });
+await sleep(900);
+const pc2 = JSON.parse(await center3d());
+check("平移后再旋转：旋转轴仍是卡片中心（原点投影位置不变），视角确实转了", Math.abs(pc2.x - pc1.x) < 1 && Math.abs(pc2.y - pc1.y) < 1 && pc2.target.join() === "0,0,0" && Math.hypot(pc2.cam[0] - pc1.cam[0], pc2.cam[1] - pc1.cam[1], pc2.cam[2] - pc1.cam[2]) > 0.2, `中心 (${pc2.x.toFixed(1)}, ${pc2.y.toFixed(1)})，相机移动 ${Math.hypot(pc2.cam[0] - pc1.cam[0], pc2.cam[1] - pc1.cam[1], pc2.cam[2] - pc1.cam[2]).toFixed(2)}`);
+await c.eval(`document.getElementById('resetViewBtn').click()`);
+await sleep(500);
+const pc3 = JSON.parse(await center3d());
+check("重置视角：平移归零", pc3.pan[0] === 0 && pc3.pan[1] === 0 && Math.abs(pc3.x - pc3.W / 2) < 1 && Math.abs(pc3.y - pc3.H / 2) < 1, `平移 (${pc3.pan.join(", ")})`);
 await c.eval(`document.getElementById('autoSway').click()`);
 await sleep(900);
 const sw3 = JSON.parse(await c.eval(`JSON.stringify({ on: HoloApp.viewer.sway, yaw: HoloApp.viewer._swayPose && HoloApp.viewer._swayPose.yaw, autoRotate: HoloApp.viewer.controls.autoRotate })`));

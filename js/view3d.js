@@ -46,6 +46,7 @@ export function blendCamera(aspect) {
 }
 
 const poseCam = new THREE.PerspectiveCamera(35, 1, 0.1, 500);
+const posePoint = new THREE.Vector3();
 
 /** 按给定角度生成一帧的 view（卡居中、按 extent 与画布宽高比取景），供 GIF 导出 / 预览用。 */
 export function poseView(yaw, pitch, width, height, extent, time = 0, fov = 35) {
@@ -60,7 +61,17 @@ export function poseView(yaw, pitch, width, height, extent, time = 0, fov = 35) 
   const cp = Math.cos(pitch);
   cam.position.set(dist * Math.sin(yaw) * cp, dist * Math.sin(pitch), dist * Math.cos(yaw) * cp);
   cam.lookAt(0, 0, 0);
+  cam.clearViewOffset(); // 这台相机每次调用都复用：先清掉上一次的视窗平移，否则会叠在这次的测量上
   cam.updateProjectionMatrix();
+  // 透视下靠近镜头的一侧显得更大，卡片轮廓的中心会偏向镜头一侧（镜头在右时看着像「偏右」）。
+  // 把四个角投影到屏幕上，平移视窗，让轮廓在画面里居中。
+  cam.updateMatrixWorld(true);
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
+    posePoint.set(sx * extent[0], sy * extent[1], 0).applyMatrix4(cam.matrixWorldInverse).applyMatrix4(cam.projectionMatrix);
+    x0 = Math.min(x0, posePoint.x); x1 = Math.max(x1, posePoint.x); y0 = Math.min(y0, posePoint.y); y1 = Math.max(y1, posePoint.y);
+  }
+  cam.setViewOffset(width, height, ((x0 + x1) / 2) * width / 2, -((y0 + y1) / 2) * height / 2, width, height); // 内部会重新算投影矩阵
   const v = viewFromCamera(cam, height);
   v.time = time;
   return v;
@@ -84,6 +95,30 @@ export class CardViewer {
     this.controls.dampingFactor = 0.08;
     this.controls.minDistance = 1.5;
     this.controls.maxDistance = 80;
+    // 平移不做成「移动相机」：右键拖动只把整张卡片（连同特效）在屏幕上平移。
+    // 这样旋转轴始终是卡片中心，特效也不会因为平移而变化（特效取决于相机相对卡片的位置）。
+    this.controls.enablePan = false;
+    this.pan = { x: 0, y: 0 }; // 画布缓冲区像素
+    this._panDrag = null;
+    this.canvas.addEventListener("pointerdown", (e) => {
+      if (e.button !== 2) return;
+      this._panDrag = { id: e.pointerId, x: e.clientX, y: e.clientY };
+      try { this.canvas.setPointerCapture(e.pointerId); } catch (err) { /* 合成事件没有可捕获的指针 */ }
+      e.preventDefault();
+    });
+    this.canvas.addEventListener("pointermove", (e) => {
+      const d = this._panDrag;
+      if (!d || d.id !== e.pointerId) return;
+      const k = this.canvas.width / Math.max(1, this.canvas.clientWidth); // CSS 像素 → 缓冲区像素
+      this.pan.x += (e.clientX - d.x) * k;
+      this.pan.y += (e.clientY - d.y) * k;
+      d.x = e.clientX; d.y = e.clientY;
+      this._applyPan();
+      if (this.active) this._renderOnce();
+    });
+    const endPan = (e) => { if (this._panDrag && this._panDrag.id === e.pointerId) this._panDrag = null; };
+    this.canvas.addEventListener("pointerup", endPan);
+    this.canvas.addEventListener("pointercancel", endPan);
     this.sway = false; // 自动摆动（左右摆动，与导出 GIF 的 sway 同一个动作）；页面上没有自动旋转
     this._swayT0 = 0;
     this._swayPose = null;
@@ -137,7 +172,24 @@ export class CardViewer {
     this.controls.update();
   }
 
-  resetView() { this._frame(true); if (this.active) this._renderOnce(); }
+  resetView() { this.pan.x = 0; this.pan.y = 0; this._frame(true); this._applyPan(); if (this.active) this._renderOnce(); }
+
+  /** 把屏幕空间平移写进相机的视窗偏移：内容整体平移，相机相对卡片的位置不变。 */
+  _applyPan() {
+    const W = this.canvas.width, H = this.canvas.height;
+    const px = Math.max(-W / 2, Math.min(W / 2, this.pan.x)), py = Math.max(-H / 2, Math.min(H / 2, this.pan.y));
+    if (px || py) this.camera.setViewOffset(W, H, -px, -py, W, H);
+    else this.camera.clearViewOffset();
+  }
+
+  /** 自动摆动用另一台相机：把同一份屏幕平移加到它的投影上（裁剪空间平移，不改相机位置）。 */
+  _shiftView(v) {
+    const W = this.canvas.width, H = this.canvas.height;
+    const px = Math.max(-W / 2, Math.min(W / 2, this.pan.x)), py = Math.max(-H / 2, Math.min(H / 2, this.pan.y));
+    if (!px && !py) return;
+    const e = v.viewProj, sx = (2 * px) / W, sy = (-2 * py) / H;
+    for (let c = 0; c < 4; c++) { e[c] += sx * e[c + 3]; e[c + 1] += sy * e[c + 3]; } // 第 0 行 += sx·第 3 行，第 1 行 += sy·第 3 行
+  }
 
   /** 自动摆动：相机按「左右摆动」的轨迹走（与导出 GIF 的 sway 同一个动作）。 */
   setAutoSway(on) {
@@ -175,6 +227,7 @@ export class CardViewer {
     this.renderer.resize(w * dpr * k, h * dpr * k);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
+    this._applyPan(); // 画布尺寸变了，视窗偏移要按新尺寸重新写
     if (this.active) this._renderOnce();
   }
 
@@ -201,7 +254,9 @@ export class CardViewer {
     if (this.sway && this.renderer.hasContent()) { // 自动摆动：按真实时间取摆动轨迹上的角度
       const t = ((now - this._swayT0) / 1000 / SWAY_SECONDS) % 1;
       this._swayPose = gifPose("sway", t);
-      this.renderer.render(poseView(this._swayPose.yaw, this._swayPose.pitch, this.canvas.width, this.canvas.height, this.renderer.extent, (now - this._t0) / 1000, this.camera.fov));
+      const v = poseView(this._swayPose.yaw, this._swayPose.pitch, this.canvas.width, this.canvas.height, this.renderer.extent, (now - this._t0) / 1000, this.camera.fov);
+      this._shiftView(v); // 平移过的卡片，摆动时也停在平移后的位置
+      this.renderer.render(v);
       this._last = now;
       return;
     }

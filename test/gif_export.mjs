@@ -81,6 +81,28 @@ const spin = await c.eval(`HoloApp.gifExport({ action: "spin", background: "dark
 const g4 = parseGif(Buffer.from(spin.b64, "base64"));
 check("全息卡片 + 经典镭射：自动旋转导出 24 帧、可解码、非黑", g4.frames.length === 24 && spin.decoded[0] === 360 && spin.mean > 5, `${(spin.size / 1024).toFixed(0)} KB，mean ${spin.mean.toFixed(1)}`);
 
+// ---------- 摆动机位：卡片轮廓在画面里居中（透视下近侧偏大造成的偏移要校正） ----------
+{
+  const res = JSON.parse(await c.eval(`(async () => {
+    const m = await import('/js/view3d.js');
+    const r = HoloApp.renderer, W = r.canvas.width, H = r.canvas.height, out = [];
+    HoloApp.setModelParams({ effect: 'none' }); // 这一段在「全息卡片」页面上：先关掉特效（否则辉光会溢出卡外），背景透明 → 轮廓 = alpha > 128 的像素
+    r.setParams({ emissionScale: 0, background: 'transparent' });
+    for (const yaw of [0.45, 0.2, -0.2, -0.45]) {
+      r.render(m.poseView(yaw, 0.05, W, H, r.extent, 0, 35));
+      const p = r.readPixels();
+      let x0 = W, x1 = -1, y0 = H, y1 = -1;
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = ((H - 1 - y) * W + x) * 4; if (p[i + 3] > 128) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } }
+      out.push({ yaw, cx: (x0 + x1) / 2 - W / 2, cy: (y0 + y1) / 2 - H / 2, w: x1 - x0 + 1 });
+    }
+    r.setParams({ emissionScale: 1, background: 'dark' });
+    HoloApp.setModelParams({ effect: 'classic-holo' });
+    HoloApp.draw2d();
+    return JSON.stringify(out);
+  })()`));
+  check("摆动机位：卡片轮廓在画面里居中（左右 / 上下偏差 ≤ 2 像素）", res.every((q) => Math.abs(q.cx) <= 2 && Math.abs(q.cy) <= 2), res.map((q) => `yaw ${q.yaw}：偏移 ${q.cx.toFixed(1)}, ${q.cy.toFixed(1)}`).join("；"));
+}
+
 const errs = c.errors();
 check("no page errors", errs.length === 0, errs.slice(0, 3).join(" | "));
 c.close();
