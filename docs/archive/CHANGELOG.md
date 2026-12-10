@@ -5,6 +5,36 @@
 
 ---
 
+## v0.8.0 — 2D 视角改为两个选项，两种模式下都可以按住左键拖动
+
+- **时间点**：2026-12-10 14:35 (+0800)
+- **变更文档（回溯点）**：[`docs/archive/version/v0-8-0.md`](version/v0-8-0.md)
+  - 含：改动原因 / 改动方案 / 最终改动方案 / 改动结果 / 遗留事项 / 风险点
+- **改动摘要**：用户反馈「自动摆动」时鼠标一悬停卡片就跟着鼠标走。2D「视角」从三个选项改为两个（自动摆动 / 固定视角），
+  悬停不再影响；两种模式下都可以在预览区按住左键（或手指）拖动，卡片跟着指针走，松手后回到该模式的基准。版本 → v0.8.0（中版本）。全量 289 项全过。
+
+### 回溯点文件路径
+
+| 类别 | 路径 |
+|---|---|
+| 页面 / 样式 | `index.html`、`css/style.css` |
+| 交互 | `js/app.js` |
+| 测试 | `test/preview_angle.mjs`、`test/mobile.mjs`、`docs/analysis/test_v0-8-0.log` |
+| 说明 | `README.md`、`docs/archive/version/v0-8-0.md`、`docs/archive/CHANGELOG.md` |
+
+### git commit 信息（本版本 commit 位置总结）
+
+| 序 | 类型 | 短哈希 | 完整哈希 | 说明 |
+|---|---|---|---|---|
+| H1 | code | `29358dc` | `29358dc8f73fface962a2042a0ec4d04d8a9199d` | feat: v0.8.0 2D 视角改为两个选项，两种模式下都可以按住左键拖动 |
+| H2 | docs | （H3 回填） | （H3 回填） | docs: v0.8.0 变更文档 + 开发者日志（六回溯点齐全） |
+
+> 验证结论：`node test/validate.mjs` → ALL PASS（40 项）；`node test/pipeline.test.mjs` → ALL PASS（73 项）；`node test/gif.test.mjs` → ALL PASS（8 项）；
+> `node test/with-browser.mjs test/smoke.mjs test/capture_truth.mjs test/capture_probes.mjs test/capture_bandflip.mjs test/ui_upload.mjs test/capture_site.mjs test/model_render.mjs test/preview_angle.mjs test/mobile.mjs test/gif_export.mjs` → 全部 ALL PASS（168 项，真实 GPU）。
+> 完整日志见 `docs/analysis/test_v0-8-0.log`。
+
+---
+
 ## v0.7.1 — 双卡 / 单卡选的镭射效果不再影响全息卡片的显示
 
 - **时间点**：2026-12-10 10:54 (+0800)
