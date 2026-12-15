@@ -28,7 +28,7 @@
 | 序 | 类型 | 短哈希 | 完整哈希 | 说明 |
 |---|---|---|---|---|
 | H1 | code | `0113a57` | `0113a57557ed4db09dec7f23f2c6a71e40748f63` | fix: v0.10.2 「空白」素材改成「图片来源」旁边的「默认」按钮（不带图） |
-| H2 | docs | （H3 回填） | （H3 回填） | docs: v0.10.2 变更文档 + 开发者日志（六回溯点齐全） |
+| H2 | docs | `a6c4420` | `a6c4420b31be8dd3995cf3cdd27842d9e952d26e` | docs: v0.10.2 变更文档 + 开发者日志（六回溯点齐全） |
 
 > 验证结论：`node test/validate.mjs` → ALL PASS（41 项）；`node test/pipeline.test.mjs` → ALL PASS（73 项）；`node test/gif.test.mjs` → ALL PASS（8 项）；
 > `node test/with-browser.mjs test/smoke.mjs test/capture_truth.mjs test/capture_probes.mjs test/capture_bandflip.mjs test/ui_upload.mjs test/capture_site.mjs test/model_render.mjs test/preview_angle.mjs test/mobile.mjs test/gif_export.mjs` → 全部 ALL PASS（179 项，真实 GPU）。
