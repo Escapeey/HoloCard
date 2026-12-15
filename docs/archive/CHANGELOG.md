@@ -5,6 +5,37 @@
 
 ---
 
+## v0.10.2 — 「空白」素材改成「图片来源」旁边的「默认」按钮（不带图）
+
+- **时间点**：2026-12-15 17:02 (+0800)
+- **变更文档（回溯点）**：[`docs/archive/version/v0-10-2.md`](version/v0-10-2.md)
+  - 含：改动原因 / 改动方案 / 最终改动方案 / 改动结果 / 遗留事项 / 风险点
+- **改动摘要**：按用户要求，把 v0.10.0 加的「空白」从素材缩略图里拿出来，做成「① 图片来源」后面的纯文字按钮「默认」。
+  缩略图和槽位下拉回到 8 张；点按钮载入同一张纯黑底图（双卡 A、B 都是它），图片 A 是默认底图时按钮高亮；`?preset=Blank` 仍然有效。
+  版本 → v0.10.2（调整）。全量 301 项全过。
+
+### 回溯点文件路径
+
+| 类别 | 路径 |
+|---|---|
+| 页面 | `index.html`、`css/style.css`、`js/app.js` |
+| 素材 | `tools/make-blank.mjs`（注释） |
+| 测试 | `test/ui_upload.mjs`、`test/capture_site.mjs`、`docs/analysis/test_v0-10-2.log` |
+| 说明 | `README.md`、`docs/archive/version/v0-10-2.md`、`docs/archive/CHANGELOG.md` |
+
+### git commit 信息（本版本 commit 位置总结）
+
+| 序 | 类型 | 短哈希 | 完整哈希 | 说明 |
+|---|---|---|---|---|
+| H1 | code | `0113a57` | `0113a57557ed4db09dec7f23f2c6a71e40748f63` | fix: v0.10.2 「空白」素材改成「图片来源」旁边的「默认」按钮（不带图） |
+| H2 | docs | （H3 回填） | （H3 回填） | docs: v0.10.2 变更文档 + 开发者日志（六回溯点齐全） |
+
+> 验证结论：`node test/validate.mjs` → ALL PASS（41 项）；`node test/pipeline.test.mjs` → ALL PASS（73 项）；`node test/gif.test.mjs` → ALL PASS（8 项）；
+> `node test/with-browser.mjs test/smoke.mjs test/capture_truth.mjs test/capture_probes.mjs test/capture_bandflip.mjs test/ui_upload.mjs test/capture_site.mjs test/model_render.mjs test/preview_angle.mjs test/mobile.mjs test/gif_export.mjs` → 全部 ALL PASS（179 项，真实 GPU）。
+> 完整日志见 `docs/analysis/test_v0-10-2.log`。
+
+---
+
 ## v0.10.1 — 彩虹镭射的闪点只在环带里计算，画面不变、每帧约快一倍
 
 - **时间点**：2026-12-15 16:04 (+0800)
