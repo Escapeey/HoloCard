@@ -5,6 +5,37 @@
 
 ---
 
+## v0.10.1 — 彩虹镭射的闪点只在环带里计算，画面不变、每帧约快一倍
+
+- **时间点**：2026-12-15 16:04 (+0800)
+- **变更文档（回溯点）**：[`docs/archive/version/v0-10-1.md`](version/v0-10-1.md)
+  - 含：改动原因 / 改动方案 / 最终改动方案 / 改动结果 / 遗留事项 / 风险点
+- **改动摘要**：闪点用环带亮度当开关，环带外结果必然是 0，却对全卡每个像素都跑两层各 27 格的沃罗诺伊。
+  现在 `gate > 0.0` 时才算，环带外直接跳过：画面不变，每帧时间大约减半（18.3–23.8 ms → 8.3–12.4 ms，Intel UHD 630、1022×717）。
+  按用户要求不加逐像素回归测试，改前改后各留两张同机位截图供肉眼对比。版本 → v0.10.1（优化）。全量 299 项全过。
+
+### 回溯点文件路径
+
+| 类别 | 路径 |
+|---|---|
+| 着色器 | `js/core.js` |
+| 页面 | `js/app.js`、`index.html`（版本号） |
+| 留证 | `docs/analysis/shots/spark_{before,after}_{front,yaw012}.jpg`、`docs/analysis/test_v0-10-1.log` |
+| 说明 | `README.md`、`docs/archive/version/v0-10-1.md`、`docs/archive/CHANGELOG.md` |
+
+### git commit 信息（本版本 commit 位置总结）
+
+| 序 | 类型 | 短哈希 | 完整哈希 | 说明 |
+|---|---|---|---|---|
+| H1 | code | `a181bda` | `a181bda03ad9a9387ffb5ea5bc3a71d63f126168` | perf: v0.10.1 彩虹镭射的闪点只在环带里计算，画面不变、每帧约快一倍 |
+| H2 | docs | （H3 回填） | （H3 回填） | docs: v0.10.1 变更文档 + 开发者日志（六回溯点齐全） |
+
+> 验证结论：`node test/validate.mjs` → ALL PASS（41 项）；`node test/pipeline.test.mjs` → ALL PASS（73 项）；`node test/gif.test.mjs` → ALL PASS（8 项）；
+> `node test/with-browser.mjs test/smoke.mjs test/capture_truth.mjs test/capture_probes.mjs test/capture_bandflip.mjs test/ui_upload.mjs test/capture_site.mjs test/model_render.mjs test/preview_angle.mjs test/mobile.mjs test/gif_export.mjs` → 全部 ALL PASS（177 项，真实 GPU）。
+> 完整日志见 `docs/analysis/test_v0-10-1.log`。
+
+---
+
 ## v0.10.0 — 内置素材「空白」：纯黑底图，排除图片影响只看特效
 
 - **时间点**：2026-12-15 15:13 (+0800)

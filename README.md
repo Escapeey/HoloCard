@@ -28,7 +28,7 @@
 
 | 文件 | 行数 | 职责 |
 | --- | --- | --- |
-| `js/core.js` | 955 | 三个效果的节点图参数 + GLSL 生成（材质 / 眩光 / 视图变换），纯函数，浏览器 / Node 双用 |
+| `js/core.js` | 961 | 三个效果的节点图参数 + GLSL 生成（材质 / 眩光 / 视图变换），纯函数，浏览器 / Node 双用 |
 | `js/render.js` | 642 | `HoloRenderer`：材质 → 眩光合成器 → 视图变换；全息卡片（角色 / 图层绑定 + 2.5D 视差 + 特效 + Bloom） |
 | `js/modelfx.js` | 389 | 全息卡片特效：七个预置与 GLSL 生成（箔面场 / 色带 / 混合 / 扫光 / 描金边 / 闪星 / 箔闪点） |
 | `js/view3d.js` | 282 | `CardViewer`：three.js 相机 + OrbitControls，按视角生成 `view` 交给 `HoloRenderer`；导出用的定机位渲染 |
