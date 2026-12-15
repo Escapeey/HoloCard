@@ -203,6 +203,9 @@ body {
   color: var(--muted-foreground); letter-spacing: .08em; text-transform: uppercase;
 }
 .hint { color: var(--muted-foreground); font-size: 12px; margin: 4px 0; }
+/* 标题行里的按钮（「图片来源」后面的「默认」：载入纯黑底图，只看特效本身） */
+.panel h2.head-row { display: flex; align-items: center; gap: 10px; }
+#blankBtn.active { color: var(--apricot); box-shadow: var(--neu-raised-sm), 0 0 0 1.5px var(--ring); }
 
 /* ---------- 内置素材 ---------- */
 .preset-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 10px 0 14px; }

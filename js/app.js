@@ -9,7 +9,7 @@ import { GifWriter, gifPose } from "./gif.js";
   const core = window.HoloCore;
   const MODEL_FX = window.HoloModelFx;
   const { HoloRenderer, orthoView, eyeFromAngles } = window.HoloRender;
-  const VERSION = "v0.10.1";
+  const VERSION = "v0.10.2";
   const THEME_KEY = "holocard-theme";
 
   // 内置素材（assets/presets/）。点击缩略图 = 载入图片 A，图片 B 取下一张（Claude → DeepSeek，与两个 .blend 的默认配对一致）
@@ -22,9 +22,10 @@ import { GifWriter, gifPose } from "./gif.js";
     { id: "Kimi", name: "Kimi", file: "Kimi.png" },
     { id: "Qwen", name: "千问", file: "千问.png" },
     { id: "Hakimi", name: "哈基米", file: "哈基米.png", thumbPos: "50% 65%" },
-    // 纯黑底图（tools/make-blank.mjs 生成）：图片对画面贡献为零，只看特效本身；双卡里两边都用它
-    { id: "Blank", name: "空白", file: "blank.png", pair: "Blank" },
   ];
+  // 「默认」按钮的纯黑底图（tools/make-blank.mjs 生成）：图片对画面贡献为零，只看特效本身；双卡里两边都用它。
+  // 不放进 PRESETS：它不出现在素材缩略图和槽位的「内置素材…」下拉里，只由「图片来源」旁边的按钮触发（URL 参数 ?preset=Blank 仍然有效）。
+  const BLANK = { id: "Blank", name: "默认", file: "blank.png" };
   const ASSET = "assets/presets/";
   const MAX_SAMPLE_SIDE = 4096; // 贴图分辨率上限（性能护栏）
   const EYE_DIST = 6; // 2D 预览虚拟视点到卡片中心的距离（卡片半宽 = 1）
@@ -146,6 +147,7 @@ import { GifWriter, gifPose } from "./gif.js";
       el.querySelector('[data-slot="a"]').hidden = !(state.a && state.a.presetId === id);
       el.querySelector('[data-slot="b"]').hidden = !(state.mode === "dual" && state.b && state.b.presetId === id);
     });
+    $("blankBtn").classList.toggle("active", !!(state.a && state.a.presetId === BLANK.id)); // 图片 A 是默认底图时，「默认」按钮高亮
   }
 
   // ---------- 渲染 ----------
@@ -726,6 +728,7 @@ import { GifWriter, gifPose } from "./gif.js";
         else if (id === "bPreset") { setSlot("b", null, "", "", ""); generate(); }
       });
     }
+    $("blankBtn").addEventListener("click", () => selectPreset(BLANK));
   }
 
   async function loadPreset(p, kind) {
@@ -735,9 +738,10 @@ import { GifWriter, gifPose } from "./gif.js";
     if (kind === "a") state.activePreset = p.id;
   }
 
-  /** 双卡里图片 B 的搭档：默认取列表里的下一张；「空白」两边都是空白（完全没有图片的影响）。 */
+  /** 双卡里图片 B 的搭档：内置素材取列表里的下一张；「默认」两边都是默认（完全没有图片的影响）。 */
   function partnerOf(p) {
-    return PRESETS.find((x) => x.id === p.pair) || PRESETS[(PRESETS.indexOf(p) + 1) % PRESETS.length];
+    if (p === BLANK) return BLANK;
+    return PRESETS[(PRESETS.indexOf(p) + 1) % PRESETS.length];
   }
 
   async function selectPreset(p) {
@@ -983,7 +987,7 @@ import { GifWriter, gifPose } from "./gif.js";
     };
 
     const presetId = q.get("preset");
-    const p = PRESETS.find((x) => x.id === presetId);
+    const p = PRESETS.find((x) => x.id === presetId) || (presetId === BLANK.id ? BLANK : null);
     if (p) {
       const jobs = [loadPreset(p, "a")];
       if (state.mode === "dual") jobs.push(loadPreset(PRESETS.find((x) => x.id === q.get("b")) || partnerOf(p), "b"));

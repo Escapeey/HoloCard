@@ -33,6 +33,8 @@ const snap = async () => JSON.parse(await c.eval(`JSON.stringify({
   tagA: [...document.querySelectorAll('#presetGrid .preset')].filter(e => !e.querySelector('[data-slot=a]').hidden).map(e => e.dataset.id),
   tagB: [...document.querySelectorAll('#presetGrid .preset')].filter(e => !e.querySelector('[data-slot=b]').hidden).map(e => e.dataset.id),
   aSel: document.getElementById('aPreset').value, bSel: document.getElementById('bPreset').value,
+  blankActive: document.getElementById('blankBtn').classList.contains('active'), gridCount: document.querySelectorAll('#presetGrid .preset').length,
+  blankText: document.getElementById('blankBtn').textContent, blankHasImg: !!document.getElementById('blankBtn').querySelector('img'),
   mode: HoloApp.state.mode, slotBHidden: document.getElementById("slotB").hidden, aTitle: document.getElementById("aTitle").textContent,
   glassHidden: document.querySelector("#effect option[value=glass]").hidden, effect: document.getElementById("effect").value,
   statEffect: document.getElementById("statEffect").textContent, emission: +document.getElementById("emission").value, emissionMax: +document.getElementById("emission").max,
@@ -102,8 +104,8 @@ await sleep(500);
 s = await snap();
 check("切回双卡：槽位 B 回来、玻璃碎片不可选、效果回落到彩虹镭射", s.mode === "dual" && !s.slotBHidden && s.glassHidden && s.effect === "twin" && s.aTitle === "图片 A", JSON.stringify({ effect: s.effect, aTitle: s.aTitle }));
 
-// 6) 内置素材「空白」：纯黑底图，双卡里 A、B 都是它（不跟别的图配对）；固定正视时卡面只剩特效 —— 角落是黑的，环带是亮的
-await c.eval(`document.querySelector("#presetGrid .preset[data-id=Blank]").click()`);
+// 6) 「图片来源」旁边的「默认」按钮：纯黑底图，双卡里 A、B 都是它；固定正视时卡面只剩特效 —— 角落是黑的，环带是亮的
+await c.eval(`document.getElementById("blankBtn").click()`);
 await c.until(`HoloApp.state.a && HoloApp.state.a.presetId === "Blank" && HoloApp.state.b && HoloApp.state.b.presetId === "Blank"`, 30000);
 await c.eval(`(() => { const e = document.getElementById("sway"); e.value = "fixed"; e.dispatchEvent(new Event("change", { bubbles: true })); })()`);
 await sleep(1500); // 固定视角是从当前位置平滑回到正视，等它停稳
@@ -113,8 +115,14 @@ const px = JSON.parse(await c.eval(`JSON.stringify((() => {
   const at = (u, v) => { const i = (Math.round((1 - v) * (h - 1)) * w + Math.round(u * (w - 1))) * 4; return Math.max(p[i], p[i + 1], p[i + 2]); }; // v 从上往下
   return { corner: at(0.63, 0.125), centre: at(0.5, 0.5) }; // 卡面占画布宽约 0.34–0.66：0.63 在卡面右上角内侧（0.67 已经在卡外）
 })())`));
-check("空白：双卡 A、B 都是空白（角标 A+B 在同一张缩略图上）", s.a === "空白 · 内置" && s.b === "空白 · 内置" && s.active.join() === "Blank" && s.tagA.join() === "Blank" && s.tagB.join() === "Blank" && s.aSel === "Blank" && s.bSel === "Blank", JSON.stringify({ a: s.a, b: s.b, tagA: s.tagA, tagB: s.tagB }));
-check("空白：图片对画面贡献为零 —— 右上角接近纯黑、卡面中心是环带高亮", px.corner <= 24 && px.centre >= 150, JSON.stringify(px));
+check("默认：按钮在「图片来源」标题里、没有图；素材缩略图仍是 8 张", s.blankText === "默认" && !s.blankHasImg && s.gridCount === 8 && await c.eval(`document.querySelector("#sourcePanel h2 #blankBtn") !== null`), JSON.stringify({ text: s.blankText, hasImg: s.blankHasImg, grid: s.gridCount }));
+check("默认：双卡 A、B 都是默认底图（按钮高亮，缩略图和下拉里都没有它）", s.a === "默认 · 内置" && s.b === "默认 · 内置" && s.blankActive && s.active.length === 0 && s.tagA.length === 0 && s.tagB.length === 0 && s.aSel === "" && s.bSel === "", JSON.stringify({ a: s.a, b: s.b, active: s.active, tagA: s.tagA, tagB: s.tagB, aSel: s.aSel, bSel: s.bSel }));
+check("默认：图片对画面贡献为零 —— 右上角接近纯黑、卡面中心是环带高亮", px.corner <= 24 && px.centre >= 150, JSON.stringify(px));
+await c.eval(`document.querySelector('#presetGrid .preset[data-id="Claude"]').click()`);
+await c.until(`HoloApp.state.a && HoloApp.state.a.presetId === "Claude" && HoloApp.state.b && HoloApp.state.b.presetId === "DeepSeek"`, 30000);
+await sleep(300);
+s = await snap();
+check("默认：换回内置素材后按钮不再高亮", !s.blankActive && s.active.join() === "Claude" && s.aSel === "Claude", JSON.stringify({ blankActive: s.blankActive, active: s.active }));
 await c.eval(`(() => { const e = document.getElementById("sway"); e.value = "auto"; e.dispatchEvent(new Event("change", { bubbles: true })); })()`);
 
 const shot = await c.send("Page.captureScreenshot", { format: "png" });
