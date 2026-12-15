@@ -6,7 +6,7 @@
 
 ### 功能
 
-- **输入**：点 8 个内置预设一键载入，或上传自己的图（双卡两张、单卡一张）；全息卡片用预装模型，或四张图（背景 / 主体 / 文字 / 线描图）。
+- **输入**：点 9 个内置预设一键载入（最后一个「空白」是纯黑底图，图片对画面贡献为零，只看特效本身），或上传自己的图（双卡两张、单卡一张）；全息卡片用预装模型，或四张图（背景 / 主体 / 文字 / 线描图）。
 - **三个大类**：
   - 双卡切换：图片 A / B 随视角换图，分界线直接长在镭射环带上。
   - 单卡镭射：一张图 + 镭射效果（彩虹镭射 / 密集镭射 / 玻璃碎片镭射），图本身不随视角变。
@@ -33,7 +33,7 @@
 | `js/modelfx.js` | 389 | 全息卡片特效：七个预置与 GLSL 生成（箔面场 / 色带 / 混合 / 扫光 / 描金边 / 闪星 / 箔闪点） |
 | `js/view3d.js` | 282 | `CardViewer`：three.js 相机 + OrbitControls，按视角生成 `view` 交给 `HoloRenderer`；导出用的定机位渲染 |
 | `js/gif.js` | 205 | GIF 编码（GIF89a，中位切分调色板 + LZW，零依赖），3D 导出用 |
-| `js/app.js` | 995 | 状态、三大类、预设与上传、参数绑定、2D / 3D / 全屏、导出、主题 |
+| `js/app.js` | 1002 | 状态、三大类、预设与上传、参数绑定、2D / 3D / 全屏、导出、主题 |
 | `pipeline/core.mjs` | 654 | 全息卡片流水线（纯函数，Node 与浏览器共用）：清单、图层登记、校验、卡空间几何、GLB 读写、视差、打包 |
 | `pipeline/build.mjs` / `png.mjs` / `sample.mjs` | 67 / 90 / 127 | 一条命令、零依赖 PNG 读写、合成示例图层 |
 | `css/style.css` | 476 | 奶油乳胶拟物主题（浅色 / 深色两套 token）+ 窄屏单列布局 |
@@ -44,7 +44,7 @@
 - 镭射卡：图片 → `loadImage()`（最长边缩到 4096）→ `HoloRenderer.setImage()` → 每帧 `render(view)`（节点图 → 眩光 → 视图变换）→ 画布 → 下载 PNG。
 - 全息卡片：四张图 + 清单 → `buildModel()` → `card.glb` + `layers/*.png` + `model.json` → `setModel()`（解析 GLB、按角色建顶点数组、按图层名上传纹理）→ 每帧按视角对每层做 UV 偏移。
 
-测试：`node test/validate.mjs`、`node test/pipeline.test.mjs`、`node test/gif.test.mjs` 纯 Node；`node test/with-browser.mjs <测试…>` 起静态服务（8767 端口）+ 无头 Chrome 跑 `smoke` / `capture_truth` / `capture_probes` / `capture_bandflip` / `ui_upload` / `capture_site` / `model_render` / `preview_angle` / `mobile` / `gif_export`，共 296 项。逐像素对照只在真实 GPU 上有意义，runner 启动时会先确认。
+测试：`node test/validate.mjs`、`node test/pipeline.test.mjs`、`node test/gif.test.mjs` 纯 Node；`node test/with-browser.mjs <测试…>` 起静态服务（8767 端口）+ 无头 Chrome 跑 `smoke` / `capture_truth` / `capture_probes` / `capture_bandflip` / `ui_upload` / `capture_site` / `model_render` / `preview_angle` / `mobile` / `gif_export`，共 299 项。逐像素对照只在真实 GPU 上有意义，runner 启动时会先确认。
 
 部署：push `main` → GitHub Actions（`.github/workflows/pages.yml`）→ GitHub Pages（子路径 `/HoloCard/`）。
 
@@ -56,7 +56,7 @@
 - 建议依次试：
   1. 点一个内置预设，看右侧的卡。默认正视，镭射环带在卡面中间。
   2. 把「视角」改成「固定视角」，在预览区按住左键慢慢拖动：环带扫过整张卡，双卡时扫到哪儿图就在哪儿换；松手后停在最后的位置。
-  3. 切到「单卡镭射」，依次换彩虹镭射 / 密集镭射 / 玻璃碎片镭射；玻璃碎片拖一下「底图亮度」。
+  3. 切到「单卡镭射」，依次换彩虹镭射 / 密集镭射 / 玻璃碎片镭射；玻璃碎片拖一下「底图亮度」。再点内置素材里的「空白」换一遍：黑底上只剩特效本身。
   4. 切到「3D 视图」，拖拽旋转、滚轮缩放，再勾上「自动摆动」。
   5. 切到「全息卡片」，点「超级蒂安希」；换特效，拖「主体深度」「描金边」，找一个角度让光带扫到主体。
   6. 点「全屏」；再点「下载模型」，解压看 `card.glb` / `layers/` / `model.json`。
@@ -85,7 +85,7 @@
 
 ### b. 任务 B：三种镭射——同一张图，三套节点图
 
-- 步骤：单卡模式载入预设，依次换彩虹镭射 / 密集镭射 / 玻璃碎片镭射；玻璃碎片再拖「底图亮度」和「发光强度」。
+- 步骤：单卡模式载入预设，依次换彩虹镭射 / 密集镭射 / 玻璃碎片镭射；玻璃碎片再拖「底图亮度」和「发光强度」。然后把图片换成内置素材「空白」（纯黑底图）再看一遍。
 - 观察点：
   - 彩虹镭射是点阵彩虹环带 + 视角驱动的高光闪点，金色边框，合成器是星芒 → 辉光；
   - 密集镭射是细密织纹，合成器是条纹；玻璃碎片是 4D 沃罗诺伊碎片，视角扫过时点亮并发出迷幻色彩；
@@ -309,7 +309,7 @@ URL 参数：`mode`、`preset`、`b`、`effect`、`background`、`sway`、`fit`�
 | 颜色 | 按 sRGB 读入；全息卡片在显示空间合成，最后转回线性 |
 | 导出 | PNG 为成品；模型 ZIP 保留几何、图层与视差参数 |
 
-新增一个内置预设：把图片放进 `assets/presets/`，在 `js/app.js` 的 `PRESETS` 里加一条 `{ id, name, file }`。
+新增一个内置预设：把图片放进 `assets/presets/`，在 `js/app.js` 的 `PRESETS` 里加一条 `{ id, name, file }`（可选 `thumbPos` 缩略图取景、`pair` 指定双卡里 B 的搭档，默认是列表里的下一张）。「空白」是 `node tools/make-blank.mjs` 生成的纯黑图。
 
 新增一个特效预置：在 `js/modelfx.js` 的 `EFFECTS` 里加一条（箔面场、色带、混合、不透明度、闪光列表、卡边颜色、辉光）。
 

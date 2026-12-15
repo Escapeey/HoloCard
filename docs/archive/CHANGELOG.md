@@ -5,6 +5,37 @@
 
 ---
 
+## v0.10.0 — 内置素材「空白」：纯黑底图，排除图片影响只看特效
+
+- **时间点**：2026-12-15 15:13 (+0800)
+- **变更文档（回溯点）**：[`docs/archive/version/v0-10-0.md`](version/v0-10-0.md)
+  - 含：改动原因 / 改动方案 / 最终改动方案 / 改动结果 / 遗留事项 / 风险点
+- **改动摘要**：按用户要求新增内置素材「空白」：一张 1152×2064 的纯黑底图（`tools/make-blank.mjs` 生成）。
+  镭射着色器只取图片的 RGB，黑底让图片对画面贡献为零（实测白底会把镭射冲成一片白），彩虹镭射 / 密集镭射 / 玻璃碎片的形状与颜色原样显示；
+  双卡里 A、B 都是空白。版本 → v0.10.0（中版本）。全量 299 项全过。
+
+### 回溯点文件路径
+
+| 类别 | 路径 |
+|---|---|
+| 素材 | `assets/presets/blank.png`、`tools/make-blank.mjs` |
+| 页面 | `js/app.js`、`index.html` |
+| 测试 | `test/validate.mjs`、`test/ui_upload.mjs`、`test/capture_site.mjs`、`docs/analysis/test_v0-10-0.log` |
+| 说明 | `README.md`、`docs/archive/version/v0-10-0.md`、`docs/archive/CHANGELOG.md` |
+
+### git commit 信息（本版本 commit 位置总结）
+
+| 序 | 类型 | 短哈希 | 完整哈希 | 说明 |
+|---|---|---|---|---|
+| H1 | code | `42178a4` | `42178a42e854f1ddb52458ee0ad8a66e75c97fe7` | feat: v0.10.0 内置素材「空白」：纯黑底图，排除图片影响只看特效 |
+| H2 | docs | （H3 回填） | （H3 回填） | docs: v0.10.0 变更文档 + 开发者日志（六回溯点齐全） |
+
+> 验证结论：`node test/validate.mjs` → ALL PASS（41 项）；`node test/pipeline.test.mjs` → ALL PASS（73 项）；`node test/gif.test.mjs` → ALL PASS（8 项）；
+> `node test/with-browser.mjs test/smoke.mjs test/capture_truth.mjs test/capture_probes.mjs test/capture_bandflip.mjs test/ui_upload.mjs test/capture_site.mjs test/model_render.mjs test/preview_angle.mjs test/mobile.mjs test/gif_export.mjs` → 全部 ALL PASS（177 项，真实 GPU）。
+> 完整日志见 `docs/analysis/test_v0-10-0.log`。
+
+---
+
 ## v0.9.2 — 3D 自动摆动时卡片居中；右键平移只移动卡片整体，旋转轴始终是卡片中心
 
 - **时间点**：2026-12-10 15:58 (+0800)
