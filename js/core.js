@@ -570,10 +570,16 @@ vec3 sparkle(vec3 Rw, float X, vec3 loc, float scale, float push, float selMin, 
 }
 `;
     }
+    // 闪点用环带亮度当开关（gate）：环带外 gate 恒为 0，结果必然是 0，而环带只占卡面两成左右。
+    // 所以环带外直接跳过两层各 27 格的沃罗诺伊（每像素 50 多次哈希）：画面不变，每帧时间大约减半。
     const sparkCalls = E.sparkle
       ? `  float gate = min(dot(laser, LUMA) * ${glf(E.sparkle.gateGain)}, ${glf(E.sparkle.gateMax)});
-  vec3 spA = sparkle(Rw, X, ${glv(E.sparkle.a.loc)}, ${glf(E.sparkle.a.scale)}, ${glf(E.sparkle.a.viewPush)}, ${glf(E.sparkle.a.selectMin)}, ${glf(E.sparkle.a.coreGain)}, ${glf(E.sparkle.a.haloGain)}, gate, laser);
-  vec3 spB = sparkle(Rw, X, ${glv(E.sparkle.b.loc)}, ${glf(E.sparkle.b.scale)}, ${glf(E.sparkle.b.viewPush)}, ${glf(E.sparkle.b.selectMin)}, ${glf(E.sparkle.b.coreGain)}, ${glf(E.sparkle.b.haloGain)}, gate, laser);
+  vec3 spA = vec3(0.0);
+  vec3 spB = vec3(0.0);
+  if (gate > 0.0) {
+    spA = sparkle(Rw, X, ${glv(E.sparkle.a.loc)}, ${glf(E.sparkle.a.scale)}, ${glf(E.sparkle.a.viewPush)}, ${glf(E.sparkle.a.selectMin)}, ${glf(E.sparkle.a.coreGain)}, ${glf(E.sparkle.a.haloGain)}, gate, laser);
+    spB = sparkle(Rw, X, ${glv(E.sparkle.b.loc)}, ${glf(E.sparkle.b.scale)}, ${glf(E.sparkle.b.viewPush)}, ${glf(E.sparkle.b.selectMin)}, ${glf(E.sparkle.b.coreGain)}, ${glf(E.sparkle.b.haloGain)}, gate, laser);
+  }
   vec3 foil = laser + spA + spB;
 `
       : "  vec3 foil = laser;\n";
