@@ -102,6 +102,21 @@ await sleep(500);
 s = await snap();
 check("切回双卡：槽位 B 回来、玻璃碎片不可选、效果回落到彩虹镭射", s.mode === "dual" && !s.slotBHidden && s.glassHidden && s.effect === "twin" && s.aTitle === "图片 A", JSON.stringify({ effect: s.effect, aTitle: s.aTitle }));
 
+// 6) 内置素材「空白」：纯黑底图，双卡里 A、B 都是它（不跟别的图配对）；固定正视时卡面只剩特效 —— 角落是黑的，环带是亮的
+await c.eval(`document.querySelector("#presetGrid .preset[data-id=Blank]").click()`);
+await c.until(`HoloApp.state.a && HoloApp.state.a.presetId === "Blank" && HoloApp.state.b && HoloApp.state.b.presetId === "Blank"`, 30000);
+await c.eval(`(() => { const e = document.getElementById("sway"); e.value = "fixed"; e.dispatchEvent(new Event("change", { bubbles: true })); })()`);
+await sleep(1500); // 固定视角是从当前位置平滑回到正视，等它停稳
+s = await snap();
+const px = JSON.parse(await c.eval(`JSON.stringify((() => {
+  const p = HoloApp.readPixels(), w = HoloApp.renderer.canvas.width, h = HoloApp.renderer.canvas.height;
+  const at = (u, v) => { const i = (Math.round((1 - v) * (h - 1)) * w + Math.round(u * (w - 1))) * 4; return Math.max(p[i], p[i + 1], p[i + 2]); }; // v 从上往下
+  return { corner: at(0.63, 0.125), centre: at(0.5, 0.5) }; // 卡面占画布宽约 0.34–0.66：0.63 在卡面右上角内侧（0.67 已经在卡外）
+})())`));
+check("空白：双卡 A、B 都是空白（角标 A+B 在同一张缩略图上）", s.a === "空白 · 内置" && s.b === "空白 · 内置" && s.active.join() === "Blank" && s.tagA.join() === "Blank" && s.tagB.join() === "Blank" && s.aSel === "Blank" && s.bSel === "Blank", JSON.stringify({ a: s.a, b: s.b, tagA: s.tagA, tagB: s.tagB }));
+check("空白：图片对画面贡献为零 —— 右上角接近纯黑、卡面中心是环带高亮", px.corner <= 24 && px.centre >= 150, JSON.stringify(px));
+await c.eval(`(() => { const e = document.getElementById("sway"); e.value = "auto"; e.dispatchEvent(new Event("change", { bubbles: true })); })()`);
+
 const shot = await c.send("Page.captureScreenshot", { format: "png" });
 fs.writeFileSync(path.join(OUT, "site_upload.png"), Buffer.from(shot.data, "base64"));
 const errs = c.errors();

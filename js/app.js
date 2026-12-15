@@ -9,7 +9,7 @@ import { GifWriter, gifPose } from "./gif.js";
   const core = window.HoloCore;
   const MODEL_FX = window.HoloModelFx;
   const { HoloRenderer, orthoView, eyeFromAngles } = window.HoloRender;
-  const VERSION = "v0.9.2";
+  const VERSION = "v0.10.0";
   const THEME_KEY = "holocard-theme";
 
   // 内置素材（assets/presets/）。点击缩略图 = 载入图片 A，图片 B 取下一张（Claude → DeepSeek，与两个 .blend 的默认配对一致）
@@ -22,6 +22,8 @@ import { GifWriter, gifPose } from "./gif.js";
     { id: "Kimi", name: "Kimi", file: "Kimi.png" },
     { id: "Qwen", name: "千问", file: "千问.png" },
     { id: "Hakimi", name: "哈基米", file: "哈基米.png", thumbPos: "50% 65%" },
+    // 纯黑底图（tools/make-blank.mjs 生成）：图片对画面贡献为零，只看特效本身；双卡里两边都用它
+    { id: "Blank", name: "空白", file: "blank.png", pair: "Blank" },
   ];
   const ASSET = "assets/presets/";
   const MAX_SAMPLE_SIDE = 4096; // 贴图分辨率上限（性能护栏）
@@ -733,10 +735,15 @@ import { GifWriter, gifPose } from "./gif.js";
     if (kind === "a") state.activePreset = p.id;
   }
 
+  /** 双卡里图片 B 的搭档：默认取列表里的下一张；「空白」两边都是空白（完全没有图片的影响）。 */
+  function partnerOf(p) {
+    return PRESETS.find((x) => x.id === p.pair) || PRESETS[(PRESETS.indexOf(p) + 1) % PRESETS.length];
+  }
+
   async function selectPreset(p) {
     try {
       await loadPreset(p, "a");
-      if (state.mode === "dual") await loadPreset(PRESETS[(PRESETS.indexOf(p) + 1) % PRESETS.length], "b");
+      if (state.mode === "dual") await loadPreset(partnerOf(p), "b");
       generate();
     } catch (e) { showPlaceholder(e.message); }
   }
@@ -979,7 +986,7 @@ import { GifWriter, gifPose } from "./gif.js";
     const p = PRESETS.find((x) => x.id === presetId);
     if (p) {
       const jobs = [loadPreset(p, "a")];
-      if (state.mode === "dual") jobs.push(loadPreset(PRESETS.find((x) => x.id === q.get("b")) || PRESETS[(PRESETS.indexOf(p) + 1) % PRESETS.length], "b"));
+      if (state.mode === "dual") jobs.push(loadPreset(PRESETS.find((x) => x.id === q.get("b")) || partnerOf(p), "b"));
       Promise.all(jobs).then(generate).catch((e) => showPlaceholder(e.message));
     } else if (q.get("auto")) {
       selectPreset(PRESETS[0]);

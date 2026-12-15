@@ -5,6 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
+import { decodePNG } from "../pipeline/png.mjs";
 
 const require = createRequire(import.meta.url);
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -93,6 +94,15 @@ check("密集镭射：Generated 坐标（退化轴 z=0.5）+ MIX 0.5", /vec3 gen
   check("双面闪卡卡面 0.97918×1.50918（物体 Z 缩放 1.2）、边框 1.0×1.53", near(log, T.faceHalf[0]) && near(log, 1.509183645248413) && T.faceHalf[1] === 1.509183645248413 * core.OBJECT_Z_SCALE && T.frame.half[0] === 1 && T.frame.half[1] === 1.53);
   check("双面闪卡 UV 范围 0.0104..0.9896 / 0.0068..0.9932", near(log, T.uvRect[0]) && near(log, 0.9895918369293213) && near(log, T.uvRect[2]) && near(log, 0.9931972622871399));
   check("圆角半径 = 顶点差（卡面 0.06828、边框 0.0875）", Math.abs(T.faceHalf[0] - 0.9108992218971252 - T.faceRadius) < 1e-4 && Math.abs(1 - 0.9125374555587769 - T.frame.radius) < 1e-4);
+}
+
+// ---------- 5) 内置素材「空白」 ----------
+// 镭射着色器只取图片的 RGB：黑底让图片对画面的贡献为零（白底会把镭射冲成一片白），所以这张图必须是纯黑、不透明。
+{
+  const img = decodePNG(fs.readFileSync(path.join(ROOT, "assets", "presets", "blank.png")));
+  let bad = 0;
+  for (let i = 0; i < img.data.length; i += 4) if (img.data[i] | img.data[i + 1] | img.data[i + 2] | (img.data[i + 3] ^ 255)) bad++;
+  check("内置素材 blank.png：1152×2064、每个像素都是不透明的纯黑", img.width === 1152 && img.height === 2064 && bad === 0, `${img.width}×${img.height}，非纯黑像素 ${bad}`);
 }
 
 console.log(fail === 0 ? "ALL PASS" : `${fail} FAIL`);
